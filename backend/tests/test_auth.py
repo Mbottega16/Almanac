@@ -63,8 +63,9 @@ def test_token_signed_with_another_secret_is_refused():
 def test_tampered_token_is_refused():
     token = auth.issue_cookie_value()
     body, sig = token.rsplit(".", 1)
-    # Flip the last character of the signature; the payload is untouched.
-    flipped = sig[:-1] + ("A" if sig[-1] != "A" else "B")
+    # Flip a character in the signature (first char to avoid base64 padding neutrality);
+    # the payload is untouched.
+    flipped = ("A" if sig[0] != "A" else "B") + sig[1:]
     assert auth._cookie_is_valid(f"{body}.{flipped}") is False
 
 
