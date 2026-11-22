@@ -3,11 +3,10 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_db
-from app.api.routes.resources import _to_out
 from app.config import settings
 from app.schemas.capture import BatchImportRequest, BatchImportResult
 from app.schemas.resource import ResourceCreate
-from app.services import capture_service, resource_service
+from app.services import capture, capture_service
 
 router = APIRouter()
 
@@ -17,11 +16,7 @@ def batch_import(items: list[BatchImportRequest], db: Session = Depends(get_db))
     """Upserts each resource on `link` — re-importing an existing link updates
     it in place instead of duplicating. Both capture paths (the session-assisted
     flow and the live-research flow below) commit through this one endpoint."""
-    created, updated = [], []
-    for item in items:
-        resource, was_created = resource_service.upsert_resource(db, item)
-        (created if was_created else updated).append(_to_out(resource))
-    return BatchImportResult(created=created, updated=updated)
+    return capture.batch_import(items, db)
 
 
 class ResearchRequest(BaseModel):

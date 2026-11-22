@@ -310,6 +310,65 @@ def test_batch_import_upserts_on_link(client):
     assert body["updated"][0]["source"] == "capture"
 
 
+def test_batch_import_atomic_rollback_on_failure(client, monkeypatch):
+    import pytest
+    from app.services import resource_service
+
+    batch = [
+        _payload(link="https://rollback1.com", subject="Math"),
+        _payload(link="https://rollback2.com", subject="Science"),
+    ]
+    real_upsert = resource_service.upsert_resource
+
+    def fail_on_second(db, data, *args, **kwargs):
+        if data.link == "https://rollback2.com":
+            raise RuntimeError("Simulated failure during import")
+        return real_upsert(db, data, *args, **kwargs)
+
+    monkeypatch.setattr(resource_service, "upsert_resource", fail_on_second)
+
+    with pytest.raises(RuntimeError, match="Simulated failure during import"):
+        client.post("/api/resources/batch", json=batch)
+
+    # All-or-nothing: zero partial records persisted
+    res = client.get("/api/resources").json()
+    assert res["total"] == 0
+    assert len(res["items"]) == 0
+
+
+def test_batch_import_rollback_reverts_partial_updates(client, monkeypatch):
+    import pytest
+    from app.services import resource_service
+
+    # Create an initial resource
+    initial = client.post(
+        "/api/resources", json=_payload(link="https://existing.com", subject="Math")
+    ).json()
+    assert initial["subject"] == "Math"
+
+    batch = [
+        _payload(link="https://existing.com", subject="Arts"),
+        _payload(link="https://failing.com", subject="Science"),
+    ]
+    real_upsert = resource_service.upsert_resource
+
+    def fail_on_second(db, data, *args, **kwargs):
+        if data.link == "https://failing.com":
+            raise RuntimeError("Simulated failure on second item")
+        return real_upsert(db, data, *args, **kwargs)
+
+    monkeypatch.setattr(resource_service, "upsert_resource", fail_on_second)
+
+    with pytest.raises(RuntimeError, match="Simulated failure on second item"):
+        client.post("/api/resources/batch", json=batch)
+
+    # Verify existing record was not modified and second record was not created
+    res = client.get("/api/resources").json()
+    assert res["total"] == 1
+    assert res["items"][0]["link"] == "https://existing.com"
+    assert res["items"][0]["subject"] == "Math"
+
+
 def test_auth_gate_dormant_by_default(client):
     # No ADMIN_PASSWORD in the test env -> every route is open.
     assert client.get("/api/auth-status").json() == {"gate_enabled": False}

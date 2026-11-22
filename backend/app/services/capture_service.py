@@ -15,6 +15,7 @@ import json
 from app.config import settings
 from app.models.udl import UDL_PRINCIPLES
 from app.schemas.resource import ResourceCreate
+from app.services.capture import batch_import  # noqa: F401
 
 MODEL = "claude-sonnet-5"
 
