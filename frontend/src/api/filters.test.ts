@@ -1,6 +1,17 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { EMPTY_FILTERS, groupStandardsByFramework, switchAudience, toQuery, type Filters } from "./filters.ts";
+import {
+  EMPTY_FILTERS,
+  groupStandardsByFramework,
+  isSortOption,
+  loadSavedSort,
+  saveSort,
+  SORT_STORAGE_KEY,
+  switchAudience,
+  toQuery,
+  type Filters,
+  type SortOption,
+} from "./filters.ts";
 import type { StandardCount } from "./client.ts";
 
 function withFilters(patch: Partial<Filters>): Filters {
@@ -159,5 +170,84 @@ test("appending standard badge to active filter set preserves active filters and
   assert.equal(query.cost, "free");
   assert.equal(query.tag, "fractions");
   assert.equal(query.standard, "CCSS.MATH.CONTENT.6.RP.A.3");
+});
+
+test("sort defaults to newest in EMPTY_FILTERS and passes through to query", () => {
+  assert.equal(EMPTY_FILTERS.sort, "newest");
+  const query = toQuery(EMPTY_FILTERS);
+  assert.equal(query.sort, "newest");
+});
+
+test("custom sort option passes through to query", () => {
+  const options: SortOption[] = ["age_asc", "age_desc", "duration_asc", "title_asc"];
+  for (const opt of options) {
+    const query = toQuery(withFilters({ sort: opt }));
+    assert.equal(query.sort, opt);
+  }
+});
+
+test("switching audience preserves sort selection", () => {
+  const before = withFilters({ sort: "title_asc", subject: "Math", audience: "students" });
+  const after = switchAudience(before, "educators");
+  assert.equal(after.sort, "title_asc");
+  assert.equal(after.audience, "educators");
+  assert.equal(after.subject, "");
+});
+
+class MockStorage {
+  private map = new Map<string, string>();
+  getItem(k: string) {
+    return this.map.get(k) ?? null;
+  }
+  setItem(k: string, v: string) {
+    this.map.set(k, v);
+  }
+}
+
+test("UI state persistence: loadSavedSort returns newest when storage is empty", () => {
+  const storage = new MockStorage();
+  assert.equal(loadSavedSort(storage), "newest");
+});
+
+test("UI state persistence: saveSort stores sort option and loadSavedSort retrieves it", () => {
+  const storage = new MockStorage();
+  saveSort("duration_asc", storage);
+  assert.equal(storage.getItem(SORT_STORAGE_KEY), "duration_asc");
+  assert.equal(loadSavedSort(storage), "duration_asc");
+
+  saveSort("age_desc", storage);
+  assert.equal(loadSavedSort(storage), "age_desc");
+});
+
+test("UI state persistence: loadSavedSort falls back to newest when stored value is invalid", () => {
+  const storage = new MockStorage();
+  storage.setItem(SORT_STORAGE_KEY, "invalid_sort_option");
+  assert.equal(loadSavedSort(storage), "newest");
+});
+
+test("UI state persistence: loadSavedSort and saveSort handle throwing storage gracefully", () => {
+  const throwingStorage = {
+    getItem() {
+      throw new Error("storage quota / blocked");
+    },
+    setItem() {
+      throw new Error("storage quota / blocked");
+    },
+  };
+  // Should not throw
+  assert.equal(loadSavedSort(throwingStorage), "newest");
+  assert.doesNotThrow(() => saveSort("title_asc", throwingStorage));
+});
+
+test("isSortOption correctly validates supported sort options", () => {
+  assert.ok(isSortOption("newest"));
+  assert.ok(isSortOption("age_asc"));
+  assert.ok(isSortOption("age_desc"));
+  assert.ok(isSortOption("duration_asc"));
+  assert.ok(isSortOption("title_asc"));
+  assert.ok(!isSortOption("oldest"));
+  assert.ok(!isSortOption(""));
+  assert.ok(!isSortOption(null));
+  assert.ok(!isSortOption(undefined));
 });
 

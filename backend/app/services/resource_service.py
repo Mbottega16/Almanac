@@ -212,6 +212,19 @@ def _base_query(
     return stmt
 
 
+def _order_by_for(sort: str | None):
+    s = (sort or "").strip().lower()
+    if s == "age_asc":
+        return (Resource.age_min.asc().nulls_last(), Resource.age_max.asc().nulls_last(), Resource.id.asc())
+    if s == "age_desc":
+        return (Resource.age_min.desc().nulls_last(), Resource.age_max.desc().nulls_last(), Resource.id.asc())
+    if s == "duration_asc":
+        return (Resource.duration_minutes.asc().nulls_last(), Resource.id.asc())
+    if s == "title_asc":
+        return (func.lower(Resource.title).asc().nulls_last(), Resource.id.asc())
+    return (Resource.created_at.desc(), Resource.id.desc())
+
+
 def list_resources(
     db: Session,
     q: str | None = None,
@@ -231,6 +244,7 @@ def list_resources(
     offset: int = 0,
     audience: str | None = None,
     credit_type: str | None = None,
+    sort: str = "newest",
 ) -> tuple[int, list[Resource], dict]:
     """Returns (total, page, search_meta). `search_meta` is empty for a plain
     filter browse and describes the query's fate when `q` is set — which
@@ -245,12 +259,21 @@ def list_resources(
     result = search.rank(db, q, _allowed_ids(db, stmt, filters)) if q and q.strip() else None
     if result is None:
         total = db.execute(select(func.count()).select_from(stmt.subquery())).scalar_one()
-        page = stmt.order_by(Resource.created_at.desc(), Resource.id.desc())
+        page = stmt.order_by(*_order_by_for(sort))
         page = page.limit(limit).offset(offset).options(*_CARD_LOADS)
         return total, list(db.execute(page).scalars().unique()), {}
 
     ids = result["ids"]
     meta = {k: result[k] for k in ("matched_terms", "unmatched_terms", "broadened")}
+    if sort and sort.strip().lower() != "newest" and ids:
+        sorted_ids = list(
+            db.execute(
+                select(Resource.id)
+                .where(Resource.id.in_(ids))
+                .order_by(*_order_by_for(sort))
+            ).scalars()
+        )
+        ids = sorted_ids
     return len(ids), _load_in_order(db, ids[offset : offset + limit]), meta
 
 

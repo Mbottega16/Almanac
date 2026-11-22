@@ -4,6 +4,50 @@
 
 import type { Audience, StandardCount } from "./client";
 
+export type SortOption = "newest" | "age_asc" | "age_desc" | "duration_asc" | "title_asc";
+
+export const SORT_OPTIONS: { value: SortOption; label: string }[] = [
+  { value: "newest", label: "Sort: Newest" },
+  { value: "age_asc", label: "Age: youngest first" },
+  { value: "age_desc", label: "Age: oldest first" },
+  { value: "duration_asc", label: "Duration: shortest first" },
+  { value: "title_asc", label: "Title: A to Z" },
+];
+
+export const SORT_STORAGE_KEY = "almanac.sort";
+
+const VALID_SORTS = new Set<SortOption>([
+  "newest",
+  "age_asc",
+  "age_desc",
+  "duration_asc",
+  "title_asc",
+]);
+
+export function isSortOption(value: unknown): value is SortOption {
+  return typeof value === "string" && VALID_SORTS.has(value as SortOption);
+}
+
+export function loadSavedSort(storage?: Pick<Storage, "getItem">): SortOption {
+  try {
+    const s = storage ?? (typeof localStorage !== "undefined" ? localStorage : undefined);
+    const stored = s?.getItem(SORT_STORAGE_KEY);
+    if (isSortOption(stored)) return stored;
+  } catch {
+    // storage unavailable or blocked
+  }
+  return "newest";
+}
+
+export function saveSort(sort: SortOption, storage?: Pick<Storage, "setItem">): void {
+  try {
+    const s = storage ?? (typeof localStorage !== "undefined" ? localStorage : undefined);
+    s?.setItem(SORT_STORAGE_KEY, sort);
+  } catch {
+    // storage unavailable or blocked
+  }
+}
+
 export interface Filters {
   q: string;
   // Lesson planning ('students') vs professional learning ('educators').
@@ -24,6 +68,7 @@ export interface Filters {
   // "" = any length, else a DurationBucket key. NOT an API parameter: matched
   // client-side by BrowsePage over the returned items (see discovery.ts).
   duration: string;
+  sort: SortOption;
 }
 
 export const EMPTY_FILTERS: Filters = {
@@ -41,6 +86,7 @@ export const EMPTY_FILTERS: Filters = {
   credit_type: "",
   classReady: false,
   duration: "",
+  sort: "newest",
 };
 
 // Filters -> API query params. `classReady` is a UI convenience for
@@ -54,7 +100,7 @@ export function toQuery(f: Filters) {
 // students-only and educators-only controls would otherwise carry over into
 // a track they don't apply to.
 export function switchAudience(filters: Filters, audience: Audience): Filters {
-  return { ...EMPTY_FILTERS, audience, q: filters.q };
+  return { ...EMPTY_FILTERS, audience, q: filters.q, sort: filters.sort || "newest" };
 }
 
 export interface FrameworkGroup {

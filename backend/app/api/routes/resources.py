@@ -71,6 +71,7 @@ def search_resources(
     age: int | None = None,
     audience: str | None = None,
     credit_type: str | None = None,
+    sort: str = "newest",
     limit: int = Query(60, ge=1, le=200),
     offset: int = Query(0, ge=0),
     db: Session = Depends(get_db),
@@ -81,7 +82,7 @@ def search_resources(
     total, items, meta = resource_service.list_resources(
         db, q, subject, grade_band, resource_type, scope, publisher, granularity,
         cost, source_site, udl, tag, standard, age, limit, offset,
-        audience=audience, credit_type=credit_type,
+        audience=audience, credit_type=credit_type, sort=sort,
     )
     return ResourceListOut(
         total=total,

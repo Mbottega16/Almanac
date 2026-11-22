@@ -1,6 +1,6 @@
 import type { NameCount, StandardCount } from "../api/client";
 import { UDL_LABELS, UDL_PRINCIPLES } from "../api/client";
-import { groupStandardsByFramework, type Filters } from "../api/filters";
+import { groupStandardsByFramework, SORT_OPTIONS, type Filters, type SortOption } from "../api/filters";
 import { GRADE_BANDS, PD_RESOURCE_TYPES, RESOURCE_TYPES, SUBJECTS } from "../subjectGroups";
 
 const COST_OPTIONS = [
@@ -193,6 +193,17 @@ export default function FilterBar({
             ))}
           </select>
         )}
+        <select
+          aria-label="Sort resources"
+          value={filters.sort}
+          onChange={(e) => set({ sort: e.target.value as SortOption })}
+        >
+          {SORT_OPTIONS.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </select>
         {lessonMode && (
           <label
             className="class-ready-toggle"

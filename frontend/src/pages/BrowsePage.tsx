@@ -13,7 +13,7 @@ import {
   searchResources,
 } from "../api/client";
 import FilterBar from "../components/FilterBar";
-import { EMPTY_FILTERS, Filters, switchAudience, toQuery } from "../api/filters";
+import { EMPTY_FILTERS, Filters, loadSavedSort, saveSort, switchAudience, toQuery } from "../api/filters";
 import ResourceCard from "../components/ResourceCard";
 import UdlCoverageStrip from "../components/UdlCoverageStrip";
 import { durationInBucket } from "../discovery";
@@ -41,6 +41,7 @@ export default function BrowsePage({
 }) {
   const [filters, setFilters] = useState<Filters>(() => ({
     ...EMPTY_FILTERS,
+    sort: initialFilters?.sort ?? loadSavedSort(),
     ...initialFilters,
   }));
   const [resources, setResources] = useState<Resource[]>([]);
@@ -79,6 +80,12 @@ export default function BrowsePage({
     fetchStandards().then(setStandards).catch(() => {});
     fetchAudiences().then(setAudiences).catch(() => {});
   }, []);
+
+  useEffect(() => {
+    if (filters.sort) {
+      saveSort(filters.sort);
+    }
+  }, [filters.sort]);
 
   const lessonMode = filters.audience === "students";
   // A "theme search" is any query or theme filter — that's when the UDL
