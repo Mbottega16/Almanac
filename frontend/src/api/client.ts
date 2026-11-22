@@ -1,4 +1,6 @@
-import { cachedLoad } from "./searchCache";
+import { cachedLoad, clearSearchCache } from "./searchCache";
+
+export { clearSearchCache };
 
 export interface Resource {
   id: number;

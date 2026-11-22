@@ -8,6 +8,7 @@ import {
   researchLinks,
   searchResources,
 } from "../api/client";
+import { clearSearchCache } from "../api/searchCache";
 import ResourceCard from "../components/ResourceCard";
 
 /**
@@ -66,6 +67,7 @@ export default function CapturePage() {
     setWorking(true);
     try {
       const res = await batchImport(drafts);
+      clearSearchCache();
       setMsg(`Saved ${res.created.length} new, updated ${res.updated.length}.`);
       setDrafts(null);
       setRaw("");

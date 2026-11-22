@@ -1,6 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cachedLoad, SEARCH_CACHE_MS, type SearchCacheOptions } from "./searchCache.ts";
+import {
+  cachedLoad,
+  clearSearchCache,
+  SEARCH_CACHE_MS,
+  SEARCH_CACHE_PREFIX,
+  type SearchCacheOptions,
+} from "./searchCache.ts";
 
 class MemoryStorage {
   items = new Map<string, string>();
@@ -9,6 +15,15 @@ class MemoryStorage {
   }
   setItem(key: string, value: string): void {
     this.items.set(key, value);
+  }
+  removeItem(key: string): void {
+    this.items.delete(key);
+  }
+  key(index: number): string | null {
+    return Array.from(this.items.keys())[index] ?? null;
+  }
+  get length(): number {
+    return this.items.size;
   }
 }
 
@@ -105,4 +120,71 @@ test("blocked storage: reads and writes fail quietly and the search still works"
 
   assert.deepEqual(got, { total: 2, items: [] });
   assert.equal(calls.n, 1);
+});
+
+test("clearSearchCache purges all matching cache keys and keeps others", () => {
+  const { opts, storage } = setup();
+  storage.setItem("almanac:search:q=fractions", JSON.stringify({ at: 1000, data: { total: 1 } }));
+  storage.setItem("almanac:search:q=photosynthesis", JSON.stringify({ at: 1000, data: { total: 2 } }));
+  storage.setItem("almanac:search:subject=Math&grade=3-5", JSON.stringify({ at: 1000, data: { total: 5 } }));
+  storage.setItem("almanac:sort", "newest");
+  storage.setItem("other:key", "keep-me");
+
+  clearSearchCache(opts);
+
+  assert.equal(storage.getItem("almanac:search:q=fractions"), null);
+  assert.equal(storage.getItem("almanac:search:q=photosynthesis"), null);
+  assert.equal(storage.getItem("almanac:search:subject=Math&grade=3-5"), null);
+  assert.equal(storage.getItem("almanac:sort"), "newest");
+  assert.equal(storage.getItem("other:key"), "keep-me");
+});
+
+test("clearSearchCache invalidates search cache so subsequent cachedLoad fetches fresh data", async () => {
+  const { opts } = setup();
+  let counter = 0;
+  const load = async () => ({ version: ++counter });
+
+  const first = await cachedLoad("almanac:search:q=test", load, opts);
+  assert.equal(first.version, 1);
+
+  const cached = await cachedLoad("almanac:search:q=test", load, opts);
+  assert.equal(cached.version, 1);
+
+  clearSearchCache(opts);
+
+  const fresh = await cachedLoad("almanac:search:q=test", load, opts);
+  assert.equal(fresh.version, 2);
+});
+
+test("clearSearchCache accepts storage directly", () => {
+  const storage = new MemoryStorage();
+  storage.setItem("almanac:search:q=science", JSON.stringify({ at: 1000, data: { total: 3 } }));
+  storage.setItem("almanac:filters", "preset");
+
+  clearSearchCache(storage);
+
+  assert.equal(storage.getItem("almanac:search:q=science"), null);
+  assert.equal(storage.getItem("almanac:filters"), "preset");
+});
+
+test("clearSearchCache handles throwing or blocked storage quietly", () => {
+  const throwingStorage = {
+    get length(): number {
+      throw new Error("SecurityError: blocked");
+    },
+    removeItem() {
+      throw new Error("SecurityError: blocked");
+    },
+    getItem() {
+      return null;
+    },
+    setItem() {},
+  };
+
+  assert.doesNotThrow(() => clearSearchCache({ storage: throwingStorage }));
+  assert.doesNotThrow(() => clearSearchCache(throwingStorage));
+});
+
+test("clearSearchCache executes safely when invoked with no arguments in node environment", () => {
+  assert.doesNotThrow(() => clearSearchCache());
 });

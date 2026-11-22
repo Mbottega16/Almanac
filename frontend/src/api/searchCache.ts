@@ -6,12 +6,102 @@
 // No Vite-only imports here, so `node --test` can run the cache logic directly.
 
 export const SEARCH_CACHE_MS = 10 * 60 * 1000;
+export const SEARCH_CACHE_PREFIX = "almanac:search:";
+
+export type CacheStorage = Pick<Storage, "getItem" | "setItem"> & {
+  removeItem?: (key: string) => void;
+  length?: number;
+  key?: (index: number) => string | null;
+  [key: string]: any;
+};
 
 export interface SearchCacheOptions {
   /** Defaults to the browser's sessionStorage. */
-  storage?: Pick<Storage, "getItem" | "setItem">;
+  storage?: CacheStorage;
   now?: () => number;
   ttlMs?: number;
+}
+
+export interface ClearSearchCacheOptions {
+  /** Defaults to the browser's sessionStorage. */
+  storage?: CacheStorage;
+}
+
+/**
+ * Removes all cached 'almanac:search:*' entries from storage.
+ * Safe against blocked, missing, or throwing storage implementations.
+ */
+export function clearSearchCache(
+  optsOrStorage?: ClearSearchCacheOptions | CacheStorage
+): void {
+  try {
+    let storage: any = undefined;
+    if (optsOrStorage) {
+      if (
+        typeof optsOrStorage === "object" &&
+        optsOrStorage !== null &&
+        "storage" in optsOrStorage &&
+        !("getItem" in optsOrStorage && typeof (optsOrStorage as any).getItem === "function" && "removeItem" in optsOrStorage)
+      ) {
+        storage = (optsOrStorage as ClearSearchCacheOptions).storage;
+      } else {
+        storage = optsOrStorage;
+      }
+    } else if (typeof sessionStorage !== "undefined") {
+      storage = sessionStorage;
+    }
+
+    if (!storage) return;
+
+    const keysToRemove: string[] = [];
+
+    if (typeof storage.length === "number" && typeof storage.key === "function") {
+      for (let i = 0; i < storage.length; i++) {
+        const k = storage.key(i);
+        if (typeof k === "string" && k.startsWith(SEARCH_CACHE_PREFIX)) {
+          keysToRemove.push(k);
+        }
+      }
+    }
+
+    if ("items" in storage && storage.items instanceof Map) {
+      for (const k of storage.items.keys()) {
+        if (typeof k === "string" && k.startsWith(SEARCH_CACHE_PREFIX)) {
+          if (!keysToRemove.includes(k)) {
+            keysToRemove.push(k);
+          }
+        }
+      }
+    }
+
+    try {
+      for (const k of Object.keys(storage)) {
+        if (typeof k === "string" && k.startsWith(SEARCH_CACHE_PREFIX)) {
+          if (!keysToRemove.includes(k)) {
+            keysToRemove.push(k);
+          }
+        }
+      }
+    } catch {
+      // Ignore Object.keys errors
+    }
+
+    for (const key of keysToRemove) {
+      try {
+        if (typeof storage.removeItem === "function") {
+          storage.removeItem(key);
+        } else if ("items" in storage && storage.items instanceof Map) {
+          storage.items.delete(key);
+        } else {
+          delete storage[key];
+        }
+      } catch {
+        // Individual key deletion failure should not abort the loop
+      }
+    }
+  } catch {
+    // Quota or storage security block: fail quietly
+  }
 }
 
 /**
