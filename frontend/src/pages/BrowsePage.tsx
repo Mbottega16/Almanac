@@ -14,6 +14,7 @@ import {
 } from "../api/client";
 import FilterBar from "../components/FilterBar";
 import { EMPTY_FILTERS, Filters, loadSavedSort, saveSort, switchAudience, toQuery } from "../api/filters";
+import ExportDropdown from "../components/ExportDropdown";
 import ResourceCard from "../components/ResourceCard";
 import UdlCoverageStrip from "../components/UdlCoverageStrip";
 import { durationInBucket } from "../discovery";
@@ -281,31 +282,38 @@ export default function BrowsePage({
                   ? "No results"
                   : `Showing ${resources.length} of ${total} result${total === 1 ? "" : "s"}`}
             </p>
-            <div className="view-toggle" role="group" aria-label="View">
-              <button
-                className={view === "list" ? "active" : ""}
-                onClick={() => changeView("list")}
-                title="List view"
-                aria-pressed={view === "list"}
-              >
-                ☰
-              </button>
-              <button
-                className={view === "grid" ? "active" : ""}
-                onClick={() => changeView("grid")}
-                title="Grid view"
-                aria-pressed={view === "grid"}
-              >
-                ▦
-              </button>
-              <button
-                className={view === "large" ? "active" : ""}
-                onClick={() => changeView("large")}
-                title="Large panels"
-                aria-pressed={view === "large"}
-              >
-                ▢
-              </button>
+            <div className="results-actions">
+              <ExportDropdown
+                resources={localPool ?? resources}
+                filters={filters}
+                disabled={loading || (localPool ?? resources).length === 0}
+              />
+              <div className="view-toggle" role="group" aria-label="View">
+                <button
+                  className={view === "list" ? "active" : ""}
+                  onClick={() => changeView("list")}
+                  title="List view"
+                  aria-pressed={view === "list"}
+                >
+                  ☰
+                </button>
+                <button
+                  className={view === "grid" ? "active" : ""}
+                  onClick={() => changeView("grid")}
+                  title="Grid view"
+                  aria-pressed={view === "grid"}
+                >
+                  ▦
+                </button>
+                <button
+                  className={view === "large" ? "active" : ""}
+                  onClick={() => changeView("large")}
+                  title="Large panels"
+                  aria-pressed={view === "large"}
+                >
+                  ▢
+                </button>
+              </div>
             </div>
           </div>
           <div className={`entries-grid view-${view}`}>
