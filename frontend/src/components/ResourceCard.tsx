@@ -178,6 +178,7 @@ export default function ResourceCard({
               {resource.title || resource.link}
             </a>
           </h3>
+          <span className="entry-card-url">{resource.link}</span>
           <div className="meta">
             {meta}
             {resource.publisher
@@ -247,10 +248,16 @@ export default function ResourceCard({
             ))}
           </div>
         )}
-        {summary && <p className="entry-summary">{summary}</p>}
-        {expanded && (
-          <div className="entry-details">
-            {description && description !== summary && <p>{description}</p>}
+        {summary && (
+          <p className={`entry-summary${description && description !== summary ? " has-full-desc" : ""}`}>
+            {summary}
+          </p>
+        )}
+        {hasMore && (
+          <div className={`entry-details${expanded ? " is-expanded" : ""}`}>
+            {description && description !== summary && (
+              <p className="entry-description-full">{description}</p>
+            )}
             {resource.learning_outcomes.length > 0 && (
               <ul className="outcomes">
                 {resource.learning_outcomes.map((o, i) => (

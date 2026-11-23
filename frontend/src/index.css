@@ -640,10 +640,18 @@ html[data-contrast="high"] .export-dropdown-item:focus-visible {
   padding: 0.8rem 1rem 0.9rem;
 }
 
+.entry-card-url {
+  display: none;
+}
+
 .entry-summary {
   margin: 0 0 0.5rem;
   font-size: 0.9rem;
   line-height: 1.4;
+}
+
+.entry-details:not(.is-expanded) {
+  display: none;
 }
 
 .entry-details p {
@@ -1701,4 +1709,382 @@ button,input,select { font:inherit; }
 .path-hint {
   font-size: 0.82rem;
   opacity: 0.6;
+}
+
+/* --- Print Stylesheet for Resource Cards ------------------------------- */
+/* Formats resource cards for clean, crisp printing for teachers: hides
+   interactive UI chrome (navigation bar, search inputs, pagination buttons,
+   and footers), expands full resource details, presents destination URLs
+   visibly, enforces high contrast, and avoids awkward page breaks. */
+
+@media print {
+  @page {
+    margin: 1.5cm;
+    size: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+    text-shadow: none !important;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    font-size: 11pt !important;
+    line-height: 1.4 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .app-shell {
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  /* Hide navigation bar, headers, and hero */
+  header,
+  nav,
+  .app-header,
+  .welcome-hero,
+  .app-nav,
+  .discover-head,
+
+  /* Hide search inputs, filter controls, category tabs, and readouts */
+  .audience-switch,
+  .filter-bar,
+  .quick-filter-tabs,
+  .cost-toggle,
+  .category-groups,
+  .udl-toggle,
+  .filter-row,
+  .filter-hint,
+  .search-note,
+  .udl-coverage,
+  .refine-row,
+  .refine-panel,
+  .active-chips,
+  .display-toggles,
+
+  /* Hide results actions, view switches, and dropdowns */
+  .results-row,
+  .results-actions,
+  .view-toggle,
+  .export-dropdown,
+
+  /* Hide pagination controls */
+  .load-more,
+
+  /* Hide interactive card actions and ephemeral badges */
+  .bookmark-btn,
+  .bookmark-toggle-detail,
+  .entry-more,
+  .entry-card-accent,
+  .visited-badge,
+
+  /* Hide footers and other non-card pages */
+  footer,
+  .discover-foot,
+  .app-footer,
+  .login-gate,
+  .discover-sentence,
+  .discover-paths {
+    display: none !important;
+  }
+
+  /* Resource cards list: clean full-width block flow */
+  .entries-grid {
+    display: block !important;
+    width: 100% !important;
+    gap: 0 !important;
+  }
+
+  /* Resource card container: clean margins, high contrast border, no page break inside */
+  .entry-card {
+    display: block !important;
+    width: 100% !important;
+    margin: 0 0 1.5rem 0 !important;
+    padding: 0 !important;
+    border: 1.5px solid #222222 !important;
+    border-radius: 8px !important;
+    background: #ffffff !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+    transition: none !important;
+    animation: none !important;
+  }
+
+  .entry-card:hover {
+    box-shadow: none !important;
+    transform: none !important;
+    animation: none !important;
+  }
+
+  /* Card header */
+  .entry-card-head {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: flex-start !important;
+    gap: 0.75rem !important;
+    padding: 0.75rem 1rem !important;
+    background: #fbfbfb !important;
+    border-bottom: 1px solid #d8d8d8 !important;
+  }
+
+  .entry-card-logo {
+    width: 38px !important;
+    height: 38px !important;
+    border: 1px solid #cccccc !important;
+    border-radius: 6px !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+    padding: 2px !important;
+    flex-shrink: 0 !important;
+  }
+
+  .entry-card-headings {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 0.2rem !important;
+    flex: 1 !important;
+    min-width: 0 !important;
+  }
+
+  .entry-card-headings h3 {
+    margin: 0 !important;
+    font-size: 1.15rem !important;
+    line-height: 1.3 !important;
+  }
+
+  .entry-card-headings h3 a {
+    color: #000000 !important;
+    text-decoration: underline !important;
+    font-weight: 700 !important;
+  }
+
+  /* Visible resource destination URLs */
+  .entry-card-url {
+    display: block !important;
+    color: #1a1a1a !important;
+    font-size: 0.82rem !important;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace !important;
+    word-break: break-all !important;
+    margin: 0.15rem 0 0.25rem 0 !important;
+    line-height: 1.35 !important;
+    text-decoration: underline !important;
+  }
+
+  .entry-card .meta {
+    color: #333333 !important;
+    font-size: 0.82rem !important;
+    opacity: 1 !important;
+  }
+
+  .badge-row {
+    display: flex !important;
+    align-items: center !important;
+    gap: 0.35rem !important;
+    flex-wrap: wrap !important;
+    margin-top: 0.3rem !important;
+  }
+
+  .cost-badge,
+  .scope-badge,
+  .credit-badge,
+  .link-warn-badge {
+    display: inline-block !important;
+    font-size: 0.72rem !important;
+    font-weight: 600 !important;
+    padding: 0.1rem 0.5rem !important;
+    border-radius: 999px !important;
+    border: 1px solid #333333 !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  /* Card body */
+  .entry-card-body {
+    display: flex !important;
+    flex-direction: column !important;
+    padding: 0.75rem 1rem !important;
+    background: #ffffff !important;
+  }
+
+  .fact-row {
+    display: flex !important;
+    gap: 0.4rem !important;
+    flex-wrap: wrap !important;
+    margin-bottom: 0.5rem !important;
+  }
+
+  .fact {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 0.25rem !important;
+    border: 1px solid #555555 !important;
+    border-radius: 999px !important;
+    font-size: 0.78rem !important;
+    padding: 0.15rem 0.55rem !important;
+    color: #000000 !important;
+    background: #ffffff !important;
+    white-space: normal !important;
+  }
+
+  .entry-summary {
+    font-size: 0.9rem !important;
+    line-height: 1.45 !important;
+    color: #111111 !important;
+    margin: 0 0 0.5rem 0 !important;
+  }
+
+  /* Hide summary when full description is displayed to avoid duplicate opening sentence */
+  .entry-summary.has-full-desc {
+    display: none !important;
+  }
+
+  .entry-description-full {
+    font-size: 0.9rem !important;
+    line-height: 1.45 !important;
+    color: #111111 !important;
+    margin: 0 0 0.5rem 0 !important;
+  }
+
+  /* Expanded details */
+  .entry-details {
+    display: block !important;
+    margin: 0.25rem 0 0.5rem 0 !important;
+  }
+
+  .entry-details p {
+    font-size: 0.88rem !important;
+    line-height: 1.45 !important;
+    color: #111111 !important;
+    margin: 0 0 0.45rem 0 !important;
+  }
+
+  .outcomes {
+    margin: 0.35rem 0 0.55rem 1.25rem !important;
+    padding: 0 !important;
+    color: #111111 !important;
+  }
+
+  .outcomes li {
+    font-size: 0.85rem !important;
+    line-height: 1.4 !important;
+    margin-bottom: 0.2rem !important;
+    color: #111111 !important;
+  }
+
+  .materials {
+    font-size: 0.82rem !important;
+    line-height: 1.4 !important;
+    color: #222222 !important;
+    opacity: 1 !important;
+    margin: 0.35rem 0 !important;
+  }
+
+  .materials strong {
+    color: #000000 !important;
+  }
+
+  .materials.standards {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 0.3rem !important;
+  }
+
+  .udl-row {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 0.3rem !important;
+    margin: 0.4rem 0 !important;
+  }
+
+  .udl-pill {
+    display: inline-block !important;
+    border-radius: 999px !important;
+    padding: 0.1rem 0.55rem !important;
+    font-size: 0.72rem !important;
+    font-weight: 600 !important;
+    border: 1.5px solid #222222 !important;
+    color: #000000 !important;
+    background: #ffffff !important;
+  }
+
+  .tag-row {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 0.3rem !important;
+    margin-top: 0.4rem !important;
+  }
+
+  .tag-pill,
+  .standard-pill {
+    display: inline-block !important;
+    border-radius: 999px !important;
+    padding: 0.1rem 0.55rem !important;
+    font-size: 0.72rem !important;
+    border: 1px solid #555555 !important;
+    background: #f7f7f7 !important;
+    color: #111111 !important;
+    line-height: normal !important;
+  }
+
+  /* Support list & large views in print */
+  .entry-card.view-list .entry-card-body,
+  .entry-card.view-large .entry-card-body {
+    display: flex !important;
+    text-align: left !important;
+    align-items: stretch !important;
+  }
+
+  .entry-card.view-list .entry-card-head {
+    border-bottom: 1px solid #d8d8d8 !important;
+    align-items: flex-start !important;
+  }
+
+  .entry-card.view-list .entry-card-headings {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+  }
+
+  .entry-card.view-large .entry-card-head {
+    flex-direction: row !important;
+    align-items: flex-start !important;
+    text-align: left !important;
+    padding: 0.75rem 1rem !important;
+  }
+
+  .entry-card.view-large .entry-card-logo {
+    width: 38px !important;
+    height: 38px !important;
+    border-radius: 6px !important;
+  }
+
+  .entry-card.view-large .entry-card-headings {
+    align-items: flex-start !important;
+    text-align: left !important;
+  }
+
+  .entry-card.view-large .badge-row,
+  .entry-card.view-large .udl-row,
+  .entry-card.view-large .tag-row {
+    justify-content: flex-start !important;
+  }
+
+  .entry-card.view-large .outcomes {
+    text-align: left !important;
+  }
 }

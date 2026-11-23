@@ -170,6 +170,21 @@ export default function ExportDropdown({
               Quickly paste into your lesson plan, LMS, or notes
             </span>
           </button>
+
+          <button
+            type="button"
+            role="menuitem"
+            className="export-dropdown-item"
+            onClick={() => {
+              setIsOpen(false);
+              window.print();
+            }}
+          >
+            <span className="export-item-title">Print cards (or PDF)</span>
+            <span className="export-item-desc">
+              Clean printable cards with expanded details and visible URLs
+            </span>
+          </button>
         </div>
       )}
     </div>
