@@ -69,6 +69,8 @@ export interface Filters {
   // client-side by BrowsePage over the returned items (see discovery.ts).
   duration: string;
   sort: SortOption;
+  // true => only show bookmarked resources (matched client-side from localStorage)
+  saved: boolean;
 }
 
 export const EMPTY_FILTERS: Filters = {
@@ -87,12 +89,14 @@ export const EMPTY_FILTERS: Filters = {
   classReady: false,
   duration: "",
   sort: "newest",
+  saved: false,
 };
 
 // Filters -> API query params. `classReady` is a UI convenience for
-// `granularity=specific`; keep the translation in one place.
+// `granularity=specific`; `saved` is handled client-side via localStorage;
+// keep the translation in one place.
 export function toQuery(f: Filters) {
-  const { classReady, duration: _duration, ...rest } = f;
+  const { classReady, duration: _duration, saved: _saved, ...rest } = f;
   return { ...rest, granularity: classReady ? "specific" : "" };
 }
 

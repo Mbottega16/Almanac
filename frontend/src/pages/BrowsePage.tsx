@@ -18,6 +18,11 @@ import ExportDropdown from "../components/ExportDropdown";
 import ResourceCard from "../components/ResourceCard";
 import UdlCoverageStrip from "../components/UdlCoverageStrip";
 import { durationInBucket } from "../discovery";
+import {
+  loadSavedResourceIds,
+  onBookmarksChange,
+  toggleSavedResourceId,
+} from "../bookmarks";
 
 type ViewMode = "grid" | "list" | "large";
 const VIEW_STORAGE_KEY = "almanac.viewMode";
@@ -57,14 +62,25 @@ export default function BrowsePage({
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [view, setView] = useState<ViewMode>(loadViewMode);
-  // Duration-filter mode: the API has no duration parameter, so when a
-  // duration bucket is set we fetch everything the other filters match and
-  // keep the pool here, filtering + paging it client-side.
+  // Duration-filter or Saved-filter mode: when duration or saved is set we
+  // fetch candidate resources and filter/page them client-side.
   const [localPool, setLocalPool] = useState<Resource[] | null>(null);
+  const [savedIds, setSavedIds] = useState<Set<number>>(() => new Set(loadSavedResourceIds()));
   // Bumped on every new search so a slow page from the previous search can't
   // land on top of the new results.
   const generation = useRef(0);
   const sentinel = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    return onBookmarksChange((ids) => {
+      setSavedIds(new Set(ids));
+    });
+  }, []);
+
+  const handleToggleSave = useCallback((id: number) => {
+    const next = toggleSavedResourceId(id);
+    setSavedIds(new Set(next.ids));
+  }, []);
 
   const changeView = (next: ViewMode) => {
     setView(next);
@@ -93,20 +109,30 @@ export default function BrowsePage({
   // coverage strip is meaningful. It's a lesson-planning readout, so it
   // stays off in professional learning.
   const themeActive = lessonMode && (filters.q.trim() !== "" || filters.tag !== "");
+  const savedKey = filters.saved ? Array.from(savedIds).sort().join(",") : "";
 
   useEffect(() => {
     const mine = ++generation.current;
     setLoading(true);
     setError(null);
     const handle = setTimeout(() => {
-      if (filters.duration) {
-        // Fetch the full match set page by page (the session cache makes
-        // repeats cheap), then keep only the chosen duration bucket.
+      if (filters.duration || filters.saved) {
+        if (filters.saved && savedIds.size === 0) {
+          setLocalPool([]);
+          setResources([]);
+          setTotal(0);
+          setUnmatched([]);
+          setLoading(false);
+          setCoverage(null);
+          return;
+        }
+
+        // Fetch candidate resources page by page, then filter client-side.
         (async () => {
           const all: Resource[] = [];
           let apiTotal = Infinity;
           let unmatchedTerms: string[] = [];
-          for (let offset = 0; offset < apiTotal && offset < 2000; offset += 200) {
+          for (let offset = 0; offset < apiTotal && offset < 5000; offset += 200) {
             const res = await searchResources({
               ...toQuery(filters),
               limit: 200,
@@ -121,9 +147,15 @@ export default function BrowsePage({
         })()
           .then(({ all, unmatchedTerms }) => {
             if (mine !== generation.current) return;
-            const pool = all.filter((r) =>
-              durationInBucket(r.duration_minutes, filters.duration)
-            );
+            let pool = all;
+            if (filters.duration) {
+              pool = pool.filter((r) =>
+                durationInBucket(r.duration_minutes, filters.duration)
+              );
+            }
+            if (filters.saved) {
+              pool = pool.filter((r) => savedIds.has(r.id));
+            }
             setLocalPool(pool);
             setResources(pool.slice(0, PAGE_SIZE));
             setTotal(pool.length);
@@ -166,7 +198,7 @@ export default function BrowsePage({
       }
     }, 200); // debounce typing in the search box
     return () => clearTimeout(handle);
-  }, [filters, themeActive]);
+  }, [filters, themeActive, savedKey]);
 
   const hasMore = !loading && resources.length < total;
 
@@ -251,6 +283,7 @@ export default function BrowsePage({
         subjects={subjects}
         tags={tags}
         standards={standards}
+        savedCount={savedIds.size}
       />
       {error && <p style={{ color: "crimson" }}>{error}</p>}
       {!error && (
@@ -324,6 +357,8 @@ export default function BrowsePage({
                 view={view}
                 onSelectTag={handleSelectTag}
                 onSelectStandard={handleSelectStandard}
+                isSaved={savedIds.has(r.id)}
+                onToggleSave={handleToggleSave}
               />
             ))}
           </div>
@@ -336,11 +371,15 @@ export default function BrowsePage({
           )}
           {!loading && resources.length === 0 && (
             <p>
-              {!lessonMode
-                ? "No professional learning matches yet — try a broader topic."
-                : filters.duration
-                  ? "Nothing that lists a running time matches all of that — try removing the time chip above, or broadening another filter."
-                  : "No resources match — try a broader theme or clear a filter."}
+              {filters.saved
+                ? savedIds.size === 0
+                  ? "You haven't saved any resources yet. Click the star on any card to bookmark it here."
+                  : "No saved resources match these filters."
+                : !lessonMode
+                  ? "No professional learning matches yet — try a broader topic."
+                  : filters.duration
+                    ? "Nothing that lists a running time matches all of that — try removing the time chip above, or broadening another filter."
+                    : "No resources match — try a broader theme or clear a filter."}
             </p>
           )}
         </>

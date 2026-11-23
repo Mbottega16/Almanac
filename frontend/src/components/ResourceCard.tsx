@@ -1,4 +1,4 @@
-import { CSSProperties, useState } from "react";
+import { CSSProperties, useEffect, useState } from "react";
 
 import {
   Resource,
@@ -9,6 +9,12 @@ import {
   creditLabel,
   markVisited,
 } from "../api/client";
+import {
+  isResourceSaved,
+  loadSavedResourceIds,
+  onBookmarksChange,
+  toggleSavedResourceId,
+} from "../bookmarks";
 import { tintFor } from "../palette";
 
 function faviconUrl(link: string): string | null {
@@ -42,6 +48,8 @@ export interface ResourceCardProps {
   view?: "grid" | "list" | "large";
   onSelectTag?: (tag: string) => void;
   onSelectStandard?: (standard: string) => void;
+  isSaved?: boolean;
+  onToggleSave?: (id: number) => void;
 }
 
 export default function ResourceCard({
@@ -49,9 +57,34 @@ export default function ResourceCard({
   view = "grid",
   onSelectTag,
   onSelectStandard,
+  isSaved: isSavedProp,
+  onToggleSave,
 }: ResourceCardProps) {
   const [visited, setVisited] = useState(!!resource.visited_at);
   const [expanded, setExpanded] = useState(false);
+  const [localSaved, setLocalSaved] = useState(() =>
+    isSavedProp !== undefined ? isSavedProp : isResourceSaved(resource.id, loadSavedResourceIds())
+  );
+
+  useEffect(() => {
+    if (isSavedProp !== undefined) return;
+    return onBookmarksChange((ids) => {
+      setLocalSaved(ids.includes(resource.id));
+    });
+  }, [resource.id, isSavedProp]);
+
+  const saved = isSavedProp !== undefined ? isSavedProp : localSaved;
+
+  const handleToggleBookmark = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    e.preventDefault();
+    if (onToggleSave) {
+      onToggleSave(resource.id);
+    } else {
+      const res = toggleSavedResourceId(resource.id);
+      setLocalSaved(res.saved);
+    }
+  };
 
   const handleOpen = () => {
     markVisited(resource.id).catch(() => {});
@@ -192,6 +225,16 @@ export default function ResourceCard({
             )}
           </div>
         </div>
+        <button
+          type="button"
+          className={`bookmark-btn${saved ? " saved" : ""}`}
+          onClick={handleToggleBookmark}
+          aria-label={saved ? "Remove bookmark" : "Bookmark resource"}
+          aria-pressed={saved}
+          title={saved ? "Remove bookmark" : "Bookmark resource"}
+        >
+          {saved ? "★" : "☆"}
+        </button>
       </div>
 
       <div className="entry-card-body">
@@ -244,6 +287,17 @@ export default function ResourceCard({
                 ))}
               </p>
             )}
+            <div className="entry-detail-actions">
+              <button
+                type="button"
+                className={`bookmark-toggle-detail${saved ? " saved" : ""}`}
+                onClick={handleToggleBookmark}
+                aria-pressed={saved}
+                aria-label={saved ? "Remove bookmark" : "Bookmark resource"}
+              >
+                <span aria-hidden="true">{saved ? "★" : "☆"}</span> {saved ? "Saved in bookmarks" : "Save to bookmarks"}
+              </button>
+            </div>
           </div>
         )}
         {hasMore && (

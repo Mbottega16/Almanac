@@ -33,12 +33,14 @@ export default function FilterBar({
   subjects,
   tags,
   standards = [],
+  savedCount,
 }: {
   filters: Filters;
   onChange: (next: Filters) => void;
   subjects: NameCount[];
   tags: NameCount[];
   standards?: StandardCount[];
+  savedCount?: number;
 }) {
   const countFor = (name: string) => subjects.find((s) => s.name === name)?.count ?? 0;
   const known = new Set(subjects.map((s) => s.name));
@@ -57,6 +59,29 @@ export default function FilterBar({
         value={filters.q}
         onChange={(e) => set({ q: e.target.value })}
       />
+
+      {/* Quick filter tabs: All vs Saved */}
+      <div className="quick-filter-tabs" role="tablist" aria-label="Browse filter controls">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={!filters.saved}
+          className={`quick-tab${!filters.saved ? " active" : ""}`}
+          onClick={() => set({ saved: false })}
+        >
+          All
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={!!filters.saved}
+          className={`quick-tab saved-tab${filters.saved ? " active" : ""}`}
+          onClick={() => set({ saved: !filters.saved })}
+          aria-label={savedCount != null ? `Saved resources (${savedCount})` : "Saved resources"}
+        >
+          <span className="star-icon" aria-hidden="true">★</span> Saved{savedCount != null && savedCount > 0 ? ` (${savedCount})` : ""}
+        </button>
+      </div>
 
       {/* Free / Paid is the first cut a teacher makes. */}
       <div className="cost-toggle" role="group" aria-label="Cost">

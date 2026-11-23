@@ -32,6 +32,18 @@ test("classReady off sends no granularity filter", () => {
   assert.ok(!("classReady" in query));
 });
 
+test("saved on filters locally and is not sent to the backend query", () => {
+  const query = toQuery(withFilters({ saved: true }));
+
+  assert.ok(!("saved" in query), "UI-only saved flag stays out of backend query");
+});
+
+test("saved defaults to false in EMPTY_FILTERS and stays out of query", () => {
+  assert.equal(EMPTY_FILTERS.saved, false);
+  const query = toQuery(EMPTY_FILTERS);
+  assert.ok(!("saved" in query));
+});
+
 test("other filters pass through to the query unchanged", () => {
   const query = toQuery(
     withFilters({ q: "fractions", subject: "Math", udl: "engagement", classReady: true })
@@ -100,6 +112,11 @@ test("the classReady flag does not survive an audience switch into a query", () 
   const query = toQuery(after);
 
   assert.equal(query.granularity, "");
+});
+
+test("the saved flag resets on an audience switch", () => {
+  const after = switchAudience(withFilters({ saved: true }), "educators");
+  assert.equal(after.saved, false);
 });
 
 test("groupStandardsByFramework groups standards by framework using optgroup format", () => {

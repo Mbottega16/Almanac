@@ -161,6 +161,45 @@ h1 {
   font-weight: 600;
 }
 
+.quick-filter-tabs {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+.quick-filter-tabs .quick-tab {
+  border: 1px solid #8884;
+  background: none;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  padding: 0.3rem 0.75rem;
+  cursor: pointer;
+  opacity: 0.75;
+  color: var(--fg, inherit);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  transition: all 0.15s ease;
+}
+
+.quick-filter-tabs .quick-tab.active {
+  opacity: 1;
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+  background: #4a90e214;
+}
+
+.quick-filter-tabs .quick-tab.saved-tab.active {
+  border-color: #f59e0b;
+  color: #f59e0b;
+  background: #f59e0b18;
+}
+
+.quick-filter-tabs .quick-tab .star-icon {
+  color: #f59e0b;
+}
+
 .udl-toggle {
   display: flex;
   align-items: center;
@@ -610,6 +649,68 @@ html[data-contrast="high"] .export-dropdown-item:focus-visible {
 .entry-details p {
   margin: 0 0 0.5rem;
   font-size: 0.88rem;
+}
+
+.bookmark-btn {
+  background: none;
+  border: 1px solid #8884;
+  border-radius: 6px;
+  cursor: pointer;
+  padding: 0.25rem 0.45rem;
+  font-size: 1.1rem;
+  line-height: 1;
+  color: #888;
+  transition: all 0.15s ease;
+  flex-shrink: 0;
+}
+
+.bookmark-btn:hover {
+  border-color: #f59e0b;
+  color: #f59e0b;
+  background: #f59e0b14;
+}
+
+.bookmark-btn.saved {
+  border-color: #f59e0b;
+  color: #f59e0b;
+  background: #f59e0b20;
+}
+
+.entry-detail-actions {
+  margin-top: 0.75rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid #8882;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.bookmark-toggle-detail {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border: 1px solid #8884;
+  background: none;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 0.3rem 0.75rem;
+  cursor: pointer;
+  color: var(--fg, inherit);
+  transition: all 0.15s ease;
+}
+
+.bookmark-toggle-detail:hover {
+  border-color: #f59e0b;
+  color: #f59e0b;
+  background: #f59e0b14;
+}
+
+.bookmark-toggle-detail.saved {
+  border-color: #f59e0b;
+  color: #f59e0b;
+  background: #f59e0b20;
 }
 
 .entry-more {
