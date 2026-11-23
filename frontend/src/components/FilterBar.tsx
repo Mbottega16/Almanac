@@ -51,6 +51,7 @@ export default function FilterBar({
     <div className="filter-bar">
       <input
         type="text"
+        aria-label="Search resources"
         placeholder={
           lessonMode
             ? "Search anything — 'fractions', 'cheetah pre-K movement', 'Civil Rights primary sources'…"
@@ -124,7 +125,7 @@ export default function FilterBar({
       )}
 
       {/* Subject chips — jump straight to a subject instead of a dropdown scan. */}
-      <div className="category-groups" role="group" aria-label="Browse by subject">
+      <div className="category-groups" role="group" aria-label="Filter by subject">
         <button
           className={filters.subject === "" ? "active" : ""}
           onClick={() => set({ subject: "" })}
@@ -159,7 +160,11 @@ export default function FilterBar({
       )}
 
       <div className="filter-row">
-        <select value={filters.grade_band} onChange={(e) => set({ grade_band: e.target.value })}>
+        <select
+          aria-label="Filter by grade band"
+          value={filters.grade_band}
+          onChange={(e) => set({ grade_band: e.target.value })}
+        >
           <option value="">{lessonMode ? "All grades" : "Grades you teach: all"}</option>
           {GRADE_BANDS.map((g) => (
             <option key={g} value={g}>
@@ -173,12 +178,14 @@ export default function FilterBar({
             type="number"
             min={2}
             max={99}
+            aria-label="Filter by age"
             placeholder="Age"
             value={filters.age}
             onChange={(e) => set({ age: e.target.value })}
           />
         )}
         <select
+          aria-label="Filter by format"
           value={filters.resource_type}
           onChange={(e) => set({ resource_type: e.target.value })}
         >
@@ -189,7 +196,11 @@ export default function FilterBar({
             </option>
           ))}
         </select>
-        <select value={filters.tag} onChange={(e) => set({ tag: e.target.value })}>
+        <select
+          aria-label="Filter by theme"
+          value={filters.tag}
+          onChange={(e) => set({ tag: e.target.value })}
+        >
           <option value="">All themes</option>
           {tags.map((t) => (
             <option key={t.name} value={t.name}>
@@ -199,6 +210,7 @@ export default function FilterBar({
         </select>
         {standards.length > 0 && (
           <select
+            aria-label="Filter by standard"
             value={filters.standard}
             onChange={(e) => set({ standard: e.target.value })}
             title="Filter to resources aligned to a specific standard"
@@ -236,6 +248,7 @@ export default function FilterBar({
           >
             <input
               type="checkbox"
+              aria-label="Class-ready only"
               checked={filters.classReady}
               onChange={(e) => set({ classReady: e.target.checked })}
             />
