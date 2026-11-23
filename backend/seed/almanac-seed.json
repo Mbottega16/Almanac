@@ -35396,7 +35396,10 @@
     "license": "Not stated on page",
     "standards": "",
     "granularity": "specific",
-    "tags": [],
+    "tags": [
+      "primary sources",
+      "u.s. history"
+    ],
     "udl_principles": [],
     "udl_rationale": "",
     "evidence": "Official Library of Congress teacher-created lesson plan using primary sources; detailed grade and subject metadata not extracted yet.",
@@ -35417,7 +35420,11 @@
     "license": "Not stated on page",
     "standards": "",
     "granularity": "specific",
-    "tags": [],
+    "tags": [
+      "primary sources",
+      "immigration",
+      "u.s. history"
+    ],
     "udl_principles": [],
     "udl_rationale": "",
     "evidence": "Official Library of Congress teacher-created lesson plan using primary sources; detailed grade and subject metadata not extracted yet.",
@@ -35438,7 +35445,10 @@
     "license": "Not stated on page",
     "standards": "",
     "granularity": "specific",
-    "tags": [],
+    "tags": [
+      "primary sources",
+      "world history"
+    ],
     "udl_principles": [],
     "udl_rationale": "",
     "evidence": "Official Library of Congress teacher-created lesson plan using primary sources; detailed grade and subject metadata not extracted yet.",
@@ -35459,7 +35469,11 @@
     "license": "Not stated on page",
     "standards": "",
     "granularity": "specific",
-    "tags": [],
+    "tags": [
+      "primary sources",
+      "immigration",
+      "oral history"
+    ],
     "udl_principles": [],
     "udl_rationale": "",
     "evidence": "Official Library of Congress teacher-created lesson plan using primary sources; detailed grade and subject metadata not extracted yet.",
