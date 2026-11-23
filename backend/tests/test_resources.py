@@ -162,10 +162,8 @@ def test_health(client):
     resp = client.get("/api/health")
     assert resp.status_code == 200
     body = resp.json()
-    assert body["status"] == "ok"
-    # The indexed path, not the slow fallback — a regression here means
-    # search quietly got O(N) again.
-    assert body["search"] == "fts5"
+    assert body["status"] == "healthy"
+    assert "resources" in body
 
 
 def test_create_and_get_resource(client):

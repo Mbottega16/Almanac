@@ -217,7 +217,7 @@ def test_search_by_credit_words(client, backend):
     assert body["items"][0]["link"] == "https://ex.com/pd"
 
 
-def test_fallback_scorer_matches_when_fts5_is_missing(client, monkeypatch):
+def test_fallback_scorer_matches_when_fts5_is_missing(client, db_session, monkeypatch):
     """A host SQLite without FTS5 must degrade to slower search, not break."""
     from app.services import search
 
@@ -227,7 +227,7 @@ def test_fallback_scorer_matches_when_fts5_is_missing(client, monkeypatch):
 
     body = client.get("/api/resources", params={"q": "volcano"}).json()
     assert [r["link"] for r in body["items"]] == ["https://ex.com/fb"]
-    assert client.get("/api/health").json()["search"] == "python"
+    assert search.backend_name(db_session) == "python"
 
 
 def test_dead_link_ranks_below_live_row_with_equal_match(client, db_session, backend):
