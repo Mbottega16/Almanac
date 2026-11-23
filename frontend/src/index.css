@@ -1,6 +1,35 @@
+/* --- OpenDyslexic web font integration with open license and swap display --- */
+@font-face {
+  font-family: "OpenDyslexic";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: local("OpenDyslexic"), local("OpenDyslexic-Regular"),
+       url("https://cdn.jsdelivr.net/fontsource/fonts/open-dyslexic@latest/latin-400-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "OpenDyslexic";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: local("OpenDyslexic-Italic"),
+       url("https://cdn.jsdelivr.net/fontsource/fonts/open-dyslexic@latest/latin-400-italic.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "OpenDyslexic";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: local("OpenDyslexic-Bold"),
+       url("https://cdn.jsdelivr.net/fontsource/fonts/open-dyslexic@latest/latin-700-normal.woff2") format("woff2");
+}
+
 :root {
   color-scheme: light dark;
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-dyslexia: "OpenDyslexic", "OpenDyslexic3", "Lexend", "Verdana", "Comic Sans MS", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 
   --accent: #4a90e2;
   --free: #2e9e5b;
@@ -11,50 +40,343 @@
   --udl-action_expression: #2e9e5b;
 }
 
-/* --- display options (set by the header toggles in App.tsx) ------------- */
+/* --- display options & WCAG AAA High Contrast theme tokens ------------- */
+:root.high-contrast,
+html.high-contrast,
+html.theme-high-contrast,
 html[data-contrast="high"] {
   color-scheme: light;
-  background: #fff;
-  color: #000;
+  background: #ffffff !important;
+  color: #000000 !important;
+
+  /* WCAG AAA High-Contrast Color Tokens (All >= 8.5:1 contrast ratio against white) */
+  --ink: #000000;
+  --paper: #ffffff;
+  --muted: #222222;
+  --line: #000000;
   --accent: #0000b0;
-  --free: #005a2b;
-  --paid: #8a3d00;
-  --freemium: #3b2fb3;
-  --udl-engagement: #9b0020;
-  --udl-representation: #003f8a;
-  --udl-action_expression: #005a2b;
+  --free: #004f24;
+  --paid: #703000;
+  --freemium: #2d1f9e;
+  --udl-engagement: #8a0018;
+  --udl-representation: #003880;
+  --udl-action_expression: #004f24;
+  --focus-ring: #000000;
 }
 
+/* Explicitly override nested shells so high-contrast tokens cascade everywhere */
+:root.high-contrast .almanac-shell,
+html.high-contrast .almanac-shell,
+html.theme-high-contrast .almanac-shell,
+html[data-contrast="high"] .almanac-shell {
+  --ink: #000000;
+  --paper: #ffffff;
+  --muted: #222222;
+  --line: #000000;
+  --accent: #0000b0;
+  --free: #004f24;
+  --paid: #703000;
+  --freemium: #2d1f9e;
+  --udl-engagement: #8a0018;
+  --udl-representation: #003880;
+  --udl-action_expression: #004f24;
+}
+
+html.high-contrast a,
 html[data-contrast="high"] a {
-  color: #0000b0;
+  color: var(--accent);
   text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
+html.high-contrast button,
+html.high-contrast input,
+html.high-contrast select,
+html.high-contrast textarea,
 html[data-contrast="high"] button,
 html[data-contrast="high"] input,
 html[data-contrast="high"] select,
 html[data-contrast="high"] textarea {
-  border-color: #000;
+  border: 2px solid #000000;
+  color: #000000;
+  background-color: #ffffff;
 }
 
+html.high-contrast :focus-visible,
 html[data-contrast="high"] :focus-visible {
-  outline: 3px solid #000;
-  outline-offset: 2px;
+  outline: 3px solid #000000 !important;
+  outline-offset: 3px !important;
 }
 
+/* High contrast surfaces and cards */
+html.high-contrast body,
+html[data-contrast="high"] body {
+  background: #ffffff !important;
+  color: #000000 !important;
+}
+
+html.high-contrast .app-header,
+html.high-contrast .app-nav,
+html[data-contrast="high"] .app-header,
+html[data-contrast="high"] .app-nav {
+  border-bottom: 2px solid #000000 !important;
+}
+
+html.high-contrast .welcome-hero,
+html[data-contrast="high"] .welcome-hero {
+  background: #ffffff !important;
+  border: 2px solid #000000 !important;
+}
+
+html.high-contrast .welcome-hero h1,
+html.high-contrast .welcome-hero .tagline,
+html.high-contrast .welcome-hero em,
+html.high-contrast .eyebrow,
+html.high-contrast .header-note,
+html.high-contrast .brand-name,
+html.high-contrast .brand-mark,
+html[data-contrast="high"] .welcome-hero h1,
+html[data-contrast="high"] .welcome-hero .tagline,
+html[data-contrast="high"] .welcome-hero em,
+html[data-contrast="high"] .eyebrow,
+html[data-contrast="high"] .header-note,
+html[data-contrast="high"] .brand-name,
+html[data-contrast="high"] .brand-mark {
+  color: #000000 !important;
+}
+
+html.high-contrast .filter-bar,
+html[data-contrast="high"] .filter-bar {
+  background: #ffffff !important;
+  border: 2px solid #000000 !important;
+}
+
+html.high-contrast .filter-bar input,
+html.high-contrast .filter-bar select,
+html[data-contrast="high"] .filter-bar input,
+html[data-contrast="high"] .filter-bar select {
+  border: 2px solid #000000 !important;
+  background: #ffffff !important;
+  color: #000000 !important;
+}
+
+html.high-contrast .entry-card,
+html[data-contrast="high"] .entry-card {
+  border: 2px solid #000000 !important;
+  background: #ffffff !important;
+  box-shadow: none !important;
+}
+
+html.high-contrast .entry-card-head,
+html[data-contrast="high"] .entry-card-head {
+  background: #ffffff !important;
+  border-bottom: 2px solid #000000 !important;
+}
+
+html.high-contrast .entry-card-accent,
+html[data-contrast="high"] .entry-card-accent {
+  background: #000000 !important;
+  height: 4px;
+}
+
+html.high-contrast .entry-card:hover,
+html[data-contrast="high"] .entry-card:hover {
+  box-shadow: 0 0 0 2px #000000 !important;
+}
+
+html.high-contrast .display-toggles button,
+html[data-contrast="high"] .display-toggles button {
+  border: 2px solid #000000 !important;
+  color: #000000 !important;
+  background: #ffffff !important;
+  font-weight: 600;
+}
+
+html.high-contrast .display-toggles button[aria-pressed="true"],
+html.high-contrast .display-toggles button.active,
+html[data-contrast="high"] .display-toggles button[aria-pressed="true"],
+html[data-contrast="high"] .display-toggles button.active {
+  background: #000000 !important;
+  color: #ffffff !important;
+  border-color: #000000 !important;
+  font-weight: 700;
+}
+
+html.high-contrast .quick-filter-tabs .quick-tab,
+html.high-contrast .category-groups button,
+html.high-contrast .cost-toggle button,
+html.high-contrast .udl-toggle button,
+html.high-contrast .audience-switch button,
+html[data-contrast="high"] .quick-filter-tabs .quick-tab,
+html[data-contrast="high"] .category-groups button,
+html[data-contrast="high"] .cost-toggle button,
+html[data-contrast="high"] .udl-toggle button,
+html[data-contrast="high"] .audience-switch button {
+  border: 2px solid #000000 !important;
+  color: #000000 !important;
+  background: #ffffff !important;
+  opacity: 1 !important;
+}
+
+html.high-contrast .quick-filter-tabs .quick-tab.active,
+html.high-contrast .category-groups button.active,
+html.high-contrast .cost-toggle button.active,
+html.high-contrast .audience-switch button.active,
+html[data-contrast="high"] .quick-filter-tabs .quick-tab.active,
+html[data-contrast="high"] .category-groups button.active,
+html[data-contrast="high"] .cost-toggle button.active,
+html[data-contrast="high"] .audience-switch button.active {
+  background: #000000 !important;
+  color: #ffffff !important;
+  border-color: #000000 !important;
+  font-weight: 700;
+}
+
+html.high-contrast .udl-toggle button.udl-engagement.active,
+html[data-contrast="high"] .udl-toggle button.udl-engagement.active {
+  background: var(--udl-engagement) !important;
+  color: #ffffff !important;
+  border-color: var(--udl-engagement) !important;
+}
+
+html.high-contrast .udl-toggle button.udl-representation.active,
+html[data-contrast="high"] .udl-toggle button.udl-representation.active {
+  background: var(--udl-representation) !important;
+  color: #ffffff !important;
+  border-color: var(--udl-representation) !important;
+}
+
+html.high-contrast .udl-toggle button.udl-action_expression.active,
+html[data-contrast="high"] .udl-toggle button.udl-action_expression.active {
+  background: var(--udl-action_expression) !important;
+  color: #ffffff !important;
+  border-color: var(--udl-action_expression) !important;
+}
+
+html.high-contrast .tag-pill,
+html.high-contrast .standard-pill,
+html[data-contrast="high"] .tag-pill,
+html[data-contrast="high"] .standard-pill {
+  background: #ffffff !important;
+  border: 2px solid #000000 !important;
+  color: #000000 !important;
+  font-weight: 600;
+}
+
+html.high-contrast .udl-pill,
+html[data-contrast="high"] .udl-pill {
+  border-width: 2px !important;
+  font-weight: 700;
+}
+
+html.high-contrast .cost-badge,
+html.high-contrast .scope-badge,
+html[data-contrast="high"] .cost-badge,
+html[data-contrast="high"] .scope-badge {
+  border: 2px solid #000000 !important;
+  font-weight: 700;
+}
+
+html.high-contrast .udl-coverage,
+html[data-contrast="high"] .udl-coverage {
+  background: #ffffff !important;
+  border: 2px solid #000000 !important;
+}
+
+html.high-contrast .udl-coverage-cell,
+html[data-contrast="high"] .udl-coverage-cell {
+  background: #ffffff !important;
+  border: 2px solid #000000 !important;
+  border-left-width: 6px !important;
+}
+
+html.high-contrast .app-nav a,
+html[data-contrast="high"] .app-nav a {
+  border: 2px solid transparent;
+}
+
+html.high-contrast .app-nav a[style*="opacity: 1"],
+html[data-contrast="high"] .app-nav a[style*="opacity: 1"] {
+  background: #000000 !important;
+  color: #ffffff !important;
+  border-color: #000000 !important;
+}
+
+/* --- Dyslexia-friendly typography integration (OpenDyslexic & system equivalents) --- */
+html.dyslexia-font,
+html.font-dyslexia,
+html.dyslexic-font,
 html[data-font="dyslexia"] {
-  font-family: Verdana, Arial, sans-serif;
-  letter-spacing: 0.03em;
-  word-spacing: 0.12em;
-  line-height: 1.7;
+  font-family: var(--font-dyslexia) !important;
+  letter-spacing: 0.05em;
+  word-spacing: 0.16em;
+  line-height: 1.8;
 }
 
+html.dyslexia-font *,
+html.font-dyslexia *,
+html.dyslexic-font *,
+html[data-font="dyslexia"] * {
+  letter-spacing: inherit;
+}
+
+html.dyslexia-font body,
+html.dyslexia-font button,
+html.dyslexia-font input,
+html.dyslexia-font select,
+html.dyslexia-font textarea,
+html.dyslexia-font h1,
+html.dyslexia-font h2,
+html.dyslexia-font h3,
+html.dyslexia-font h4,
+html.dyslexia-font p,
+html.dyslexia-font span,
+html.dyslexia-font a,
+html.dyslexia-font label,
+html.dyslexia-font .brand-name,
+html.dyslexia-font .brand-name small,
+html.dyslexia-font .welcome-hero h1,
+html.dyslexia-font .welcome-hero .tagline,
+html.dyslexia-font .eyebrow,
+html.font-dyslexia body,
+html.font-dyslexia button,
+html.font-dyslexia input,
+html.font-dyslexia select,
+html.font-dyslexia textarea,
+html.font-dyslexia h1,
+html.font-dyslexia h2,
+html.font-dyslexia h3,
+html.font-dyslexia h4,
+html.font-dyslexia p,
+html.font-dyslexia span,
+html.font-dyslexia a,
+html.font-dyslexia label,
+html.font-dyslexia .brand-name,
+html.font-dyslexia .brand-name small,
+html.font-dyslexia .welcome-hero h1,
+html.font-dyslexia .welcome-hero .tagline,
+html.font-dyslexia .eyebrow,
+html[data-font="dyslexia"] body,
 html[data-font="dyslexia"] button,
 html[data-font="dyslexia"] input,
 html[data-font="dyslexia"] select,
-html[data-font="dyslexia"] textarea {
-  font-family: inherit;
+html[data-font="dyslexia"] textarea,
+html[data-font="dyslexia"] h1,
+html[data-font="dyslexia"] h2,
+html[data-font="dyslexia"] h3,
+html[data-font="dyslexia"] h4,
+html[data-font="dyslexia"] p,
+html[data-font="dyslexia"] span,
+html[data-font="dyslexia"] a,
+html[data-font="dyslexia"] label,
+html[data-font="dyslexia"] .brand-name,
+html[data-font="dyslexia"] .brand-name small,
+html[data-font="dyslexia"] .welcome-hero h1,
+html[data-font="dyslexia"] .welcome-hero .tagline,
+html[data-font="dyslexia"] .eyebrow {
+  font-family: var(--font-dyslexia) !important;
   letter-spacing: inherit;
+  line-height: inherit;
 }
 
 .display-toggles {

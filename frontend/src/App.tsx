@@ -3,6 +3,12 @@ import { useEffect, useState } from "react";
 import { ApiError, fetchAuthStatus, markVisited, randomResource, searchResources } from "./api/client";
 import { EMPTY_FILTERS, Filters } from "./api/filters";
 import LoginGate from "./components/LoginGate";
+import {
+  DisplaySettings,
+  loadDisplaySettings,
+  saveDisplaySettings,
+  applyDisplayClasses,
+} from "./displayTheme";
 import BrowsePage from "./pages/BrowsePage";
 import CapturePage from "./pages/CapturePage";
 import DiscoverPage from "./pages/DiscoverPage";
@@ -11,21 +17,6 @@ import StatsPage from "./pages/StatsPage";
 
 type Tab = "browse" | "studio" | "capture" | "stats";
 const DISCOVERED_KEY = "almanac.discovered";
-
-const DISPLAY_KEY = "almanac.display";
-
-// Display options a reader can switch on: a high-contrast palette and a
-// dyslexia-friendly typeface with looser spacing. Both are off by default.
-type Display = { contrast: boolean; dyslexiaFont: boolean };
-const DISPLAY_OFF: Display = { contrast: false, dyslexiaFont: false };
-
-function loadDisplay(): Display {
-  try {
-    return { ...DISPLAY_OFF, ...JSON.parse(localStorage.getItem(DISPLAY_KEY) ?? "{}") };
-  } catch {
-    return DISPLAY_OFF;
-  }
-}
 
 function seenDiscover(): boolean {
   try {
@@ -41,18 +32,12 @@ export default function App() {
   const [discovering, setDiscovering] = useState(!seenDiscover());
   const [browseFilters, setBrowseFilters] = useState<Filters>(EMPTY_FILTERS);
   const [browseKey, setBrowseKey] = useState(0);
-  const [display, setDisplay] = useState<Display>(loadDisplay);
+  const [display, setDisplay] = useState<DisplaySettings>(loadDisplaySettings);
 
-  // The CSS in index.css reads these two attributes on <html>.
+  // Apply corresponding classes to document.documentElement and persist to localStorage
   useEffect(() => {
-    const root = document.documentElement;
-    root.dataset.contrast = display.contrast ? "high" : "";
-    root.dataset.font = display.dyslexiaFont ? "dyslexia" : "";
-    try {
-      localStorage.setItem(DISPLAY_KEY, JSON.stringify(display));
-    } catch {
-      // fine — the choice just won't be remembered
-    }
+    applyDisplayClasses(display);
+    saveDisplaySettings(display);
   }, [display]);
 
   useEffect(() => {
@@ -128,14 +113,20 @@ export default function App() {
           <button
             type="button"
             aria-pressed={display.contrast}
+            className={`toggle-contrast${display.contrast ? " active" : ""}`}
             onClick={() => setDisplay((d) => ({ ...d, contrast: !d.contrast }))}
+            aria-label="Toggle high contrast theme"
+            title="Toggle high contrast theme"
           >
             High contrast
           </button>
           <button
             type="button"
             aria-pressed={display.dyslexiaFont}
+            className={`toggle-dyslexia${display.dyslexiaFont ? " active" : ""}`}
             onClick={() => setDisplay((d) => ({ ...d, dyslexiaFont: !d.dyslexiaFont }))}
+            aria-label="Toggle dyslexia-friendly font"
+            title="Toggle dyslexia-friendly font"
           >
             Dyslexia-friendly font
           </button>
