@@ -1,0 +1,51 @@
+[
+  {
+    "id": 1,
+    "title": "Interactive Geometry and Fractions Lab",
+    "url": "https://example.edu/math/fractions-lab",
+    "tags": [
+      "fractions",
+      "geometry",
+      "hands-on",
+      "k-12-math",
+      "visual-models"
+    ],
+    "format": "activity"
+  },
+  {
+    "id": 2,
+    "title": "Hands-On Chemistry and Slime Science Experiments",
+    "url": "https://example.org/science/slime-experiments",
+    "tags": [
+      "chemistry",
+      "hands-on",
+      "polymers",
+      "science-experiments"
+    ],
+    "format": "lesson"
+  },
+  {
+    "id": 3,
+    "title": "Guided Reading and Leveled Texts Workshop",
+    "url": "https://example.org/ela/guided-reading",
+    "tags": [
+      "guided-reading",
+      "leveled-texts",
+      "literacy",
+      "reading-comprehension"
+    ],
+    "format": "curriculum"
+  },
+  {
+    "id": 4,
+    "title": "Wave Motion and Mechanics Interactive Simulation",
+    "url": "https://example.edu/physics/wave-motion",
+    "tags": [
+      "interactive",
+      "mechanics",
+      "physics",
+      "simulations"
+    ],
+    "format": "simulation"
+  }
+]
