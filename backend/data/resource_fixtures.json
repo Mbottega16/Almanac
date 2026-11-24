@@ -3,6 +3,12 @@
     "id": 1,
     "title": "Interactive Geometry and Fractions Lab",
     "url": "https://example.edu/math/fractions-lab",
+    "subject": "Math",
+    "grade_band": "3-5",
+    "udl": [
+      "action_expression",
+      "representation"
+    ],
     "tags": [
       "fractions",
       "geometry",
@@ -16,6 +22,12 @@
     "id": 2,
     "title": "Hands-On Chemistry and Slime Science Experiments",
     "url": "https://example.org/science/slime-experiments",
+    "subject": "Science",
+    "grade_band": "K-2",
+    "udl": [
+      "engagement",
+      "representation"
+    ],
     "tags": [
       "chemistry",
       "hands-on",
@@ -28,6 +40,12 @@
     "id": 3,
     "title": "Guided Reading and Leveled Texts Workshop",
     "url": "https://example.org/ela/guided-reading",
+    "subject": "English Language Arts",
+    "grade_band": "K-2",
+    "udl": [
+      "action_expression",
+      "representation"
+    ],
     "tags": [
       "guided-reading",
       "leveled-texts",
@@ -40,6 +58,12 @@
     "id": 4,
     "title": "Wave Motion and Mechanics Interactive Simulation",
     "url": "https://example.edu/physics/wave-motion",
+    "subject": "Science",
+    "grade_band": "9-12",
+    "udl": [
+      "action_expression",
+      "engagement"
+    ],
     "tags": [
       "interactive",
       "mechanics",
