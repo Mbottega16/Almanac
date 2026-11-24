@@ -10,6 +10,12 @@ from app.schemas.resource import (
     ResourceUpdate,
 )
 from app.services import resource_service
+from app.services.search import (
+    build_fts_query,
+    sanitize_fts_query,
+    sanitize_fts5_query,
+    sanitize_query,
+)
 
 router = APIRouter()
 
@@ -79,8 +85,9 @@ def search_resources(
     """`credit_type=any` returns everything that grants some credit.
     `limit` is capped: pages are fetched incrementally as the user scrolls,
     so no single response ever has to carry the whole library."""
+    clean_q = sanitize_query(q) if q else None
     total, items, meta = resource_service.list_resources(
-        db, q, subject, grade_band, resource_type, scope, publisher, granularity,
+        db, clean_q, subject, grade_band, resource_type, scope, publisher, granularity,
         cost, source_site, udl, tag, standard, age, limit, offset,
         audience=audience, credit_type=credit_type, sort=sort,
     )

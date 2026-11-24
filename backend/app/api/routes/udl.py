@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_db
 from app.schemas.resource import UdlCoverageOut
 from app.services import resource_service
+from app.services.search import sanitize_query
 
 router = APIRouter()
 
@@ -26,9 +27,10 @@ def udl_coverage(
     """For the current theme search, how many matching resources support each
     UDL principle (Engagement / Representation / Action & Expression) and each
     format. A thin principle is a gap the teacher still needs to fill."""
+    clean_q = sanitize_query(q) if q else None
     return resource_service.udl_coverage(
         db,
-        q=q,
+        q=clean_q,
         subject=subject,
         grade_band=grade_band,
         tag=tag,

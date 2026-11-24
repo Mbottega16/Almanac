@@ -146,6 +146,76 @@ _TABLE = "resources_fts"
 _WORD_RE = re.compile(r"[a-z0-9]+")
 
 
+def sanitize_query(query: str | None) -> str:
+    """Strip or escape SQLite FTS5 query syntax special characters.
+
+    Protects FTS5 query execution against syntax errors caused by:
+    - Mismatched quotes (e.g. '"python*')
+    - Asterisks (e.g. 'python*', '*prefix')
+    - Brackets and braces (e.g. '[term]', '{col}:val', '(subquery)')
+    - Column filters (e.g. 'title:math', 'nonexistent:val')
+    - Proximity operators & slashes (e.g. 'NEAR/3', 'NEAR')
+    - Standalone or malformed boolean operators (e.g. 'AND', 'OR', 'NOT')
+    - Punctuation that triggers FTS5 column/operator syntax (-, :, /, \\, ^, +, ~)
+    """
+    if not query:
+        return ""
+
+    text_ = str(query).strip()
+    if not text_:
+        return ""
+
+    # Normalize backslash-escaped quotes (e.g. \" -> ", \' -> ')
+    text_ = text_.replace('\\"', '"').replace("\\'", "'")
+
+    # Mismatched double quotes: if count of " is odd, strip all double quotes
+    if text_.count('"') % 2 != 0:
+        text_ = text_.replace('"', " ")
+
+    # Strip single quotes (unquoted single quotes trigger FTS5 syntax errors)
+    text_ = text_.replace("'", " ")
+
+    # Strip brackets: [ ], { }, ( )
+    text_ = re.sub(r"[\[\]{}()]", " ", text_)
+
+    # Neutralize column filters (col: or {col}:) and standalone colons
+    text_ = text_.replace(":", " ")
+
+    # Strip asterisks (prefix queries and standalone wildcards)
+    text_ = text_.replace("*", " ")
+
+    # Neutralize proximity operator syntax "NEAR/n" and slashes
+    text_ = re.sub(r"\bNEAR\s*/\s*\d+\b", "near ", text_, flags=re.IGNORECASE)
+    text_ = text_.replace("/", " ").replace("\\", " ")
+
+    # Hyphens trigger FTS5 negative column filter syntax (-column) if unquoted
+    text_ = text_.replace("-", " ")
+
+    # Neutralize other special operators and punctuation
+    text_ = re.sub(r"[\^+~=<>%$@!|?`#&;]", " ", text_)
+
+    # Lowercase boolean operators (AND, OR, NOT, NEAR) so FTS5 treats them as words
+    text_ = re.sub(r"\b(AND|OR|NOT|NEAR)\b", lambda m: m.group(0).lower(), text_)
+
+    # Remove empty quotes
+    text_ = re.sub(r'"\s*"', " ", text_)
+
+    # Collapse whitespace and strip
+    return re.sub(r"\s+", " ", text_).strip()
+
+
+sanitize_fts_query = sanitize_query
+sanitize_fts5_query = sanitize_query
+
+
+def build_fts_query(query: str | None) -> str:
+    """Build a safe SQLite FTS5 MATCH query expression from a user query string."""
+    clean = sanitize_query(query)
+    if not clean:
+        return ""
+    return clean
+
+
 def _normalize(text_: str) -> str:
     text_ = text_.lower()
     for phrase, token in _PHRASES:
@@ -173,8 +243,9 @@ def _stem(word: str) -> str:
 
 def tokenize(query: str) -> list[str]:
     """Query text -> deduped, stemmed, stopword-free terms."""
+    clean_query = sanitize_query(query)
     out: list[str] = []
-    for word in _words(_normalize(query)):
+    for word in _words(_normalize(clean_query)):
         if word in _STOPWORDS or len(word) < 2:
             continue
         stem = _stem(word)
@@ -474,7 +545,8 @@ def rank(db: Session, query: str, allowed: set[int] | None = None) -> dict | Non
     no filters). Returns None when the query has no searchable words left
     after stopwords, so the caller can treat it as a plain browse.
     """
-    terms = tokenize(query)
+    clean_query = sanitize_query(query)
+    terms = tokenize(clean_query)
     if not terms:
         return None
     if ensure_index(db):

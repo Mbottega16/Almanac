@@ -360,3 +360,194 @@ def test_coverage_strip_counts(client):
 def test_coverage_strip_counts_match_the_result_list(client):
     """The UDL strip and the grid under it must never disagree."""
     return test_coverage_strip_counts(client)
+
+
+def test_sanitize_query_strips_special_characters():
+    from app.services.search import build_fts_query, sanitize_fts5_query, sanitize_fts_query, sanitize_query
+
+    # Mismatched quotes and asterisks
+    assert sanitize_query('"python*') == "python"
+    assert sanitize_query('python*') == "python"
+    assert sanitize_query('*python') == "python"
+    assert sanitize_query('"unclosed') == "unclosed"
+    assert sanitize_query('unclosed"') == "unclosed"
+
+    # Operators and proximity syntax
+    assert sanitize_query('NEAR/3') == "near"
+    assert sanitize_query('NEAR / 5') == "near"
+    assert sanitize_query('NEAR') == "near"
+    assert sanitize_query('python AND') == "python and"
+    assert sanitize_query('AND') == "and"
+    assert sanitize_query('OR') == "or"
+    assert sanitize_query('NOT python') == "not python"
+
+    # Brackets and column filters
+    assert sanitize_query('[bracket]') == "bracket"
+    assert sanitize_query('{col}:val') == "col val"
+    assert sanitize_query('title:python') == "title python"
+    assert sanitize_query('foo:bar') == "foo bar"
+    assert sanitize_query('col:*') == "col"
+
+    # Empty / whitespace / wildcard-only queries
+    assert sanitize_query('*') == ""
+    assert sanitize_query('***') == ""
+    assert sanitize_query('""') == ""
+    assert sanitize_query('"   "') == ""
+    assert sanitize_query('   ') == ""
+    assert sanitize_query(None) == ""
+
+    # Aliases and helper
+    assert sanitize_fts_query('"python*') == "python"
+    assert sanitize_fts5_query('NEAR/3') == "near"
+    assert build_fts_query('NEAR/3') == "near"
+
+
+def test_unescaped_fts5_queries_match_without_syntax_errors(client, backend):
+    """Proving unescaped queries like '\"python*' and 'NEAR/3' return matching
+    results without raising database syntax errors."""
+    _make(
+        client,
+        "https://ex.com/python-lesson",
+        title="Python Programming for Beginners",
+        tags=["python", "coding"],
+    )
+    _make(
+        client,
+        "https://ex.com/near-space",
+        title="Near Space Exploration",
+        tags=["near", "astronomy"],
+    )
+
+    # 1. Unescaped query with mismatched quote and asterisk: '"python*'
+    resp_python = client.get("/api/resources", params={"q": '"python*'})
+    assert resp_python.status_code == 200
+    body_python = resp_python.json()
+    assert body_python["total"] >= 1
+    assert any(r["link"] == "https://ex.com/python-lesson" for r in body_python["items"])
+    assert "python" in body_python["matched_terms"]
+
+    # Also check coverage endpoint with '"python*'
+    cov_python = client.get("/api/udl-coverage", params={"q": '"python*'})
+    assert cov_python.status_code == 200
+    assert cov_python.json()["total"] >= 1
+
+    # 2. Unescaped query with FTS5 proximity operator: 'NEAR/3'
+    resp_near = client.get("/api/resources", params={"q": "NEAR/3"})
+    assert resp_near.status_code == 200
+    body_near = resp_near.json()
+    assert body_near["total"] >= 1
+    assert any(r["link"] == "https://ex.com/near-space" for r in body_near["items"])
+    assert "near" in body_near["matched_terms"]
+
+    # Also check coverage endpoint with 'NEAR/3'
+    cov_near = client.get("/api/udl-coverage", params={"q": "NEAR/3"})
+    assert cov_near.status_code == 200
+    assert cov_near.json()["total"] >= 1
+
+
+def test_special_syntax_queries_in_api_and_fts_backend(client, backend):
+    """Verify various FTS5 syntax edge cases return matching results without raising
+    database syntax errors."""
+    _make(
+        client,
+        "https://ex.com/volcano-activity",
+        title="Volcano Model Eruption",
+        tags=["volcano", "hands-on"],
+    )
+
+    queries = [
+        "[volcano]",
+        "{title}: volcano",
+        "nonexistent_column:volcano",
+        "volcano*",
+        "*volcano",
+        "volcano AND",
+        "NOT volcano",
+        '"volcano',
+        'volcano"',
+        "NEAR/5",
+        "volcano + eruption",
+        "^volcano",
+        "***",
+        '""',
+    ]
+
+    for q in queries:
+        resp = client.get("/api/resources", params={"q": q})
+        assert resp.status_code == 200, f"Query {q!r} failed with status {resp.status_code}: {resp.text}"
+        body = resp.json()
+        assert isinstance(body["items"], list)
+
+
+def test_direct_fts5_match_query_builder_with_sanitized_inputs(db_session):
+    """Ensure sanitized inputs never raise SQLite FTS5 syntax errors even when
+    executed directly in raw MATCH statements."""
+    from sqlalchemy import text
+    from app.services import search
+    from app.services.search import sanitize_query
+
+    if not search._FTS5:
+        pytest.skip("this SQLite build has no FTS5")
+
+    search.ensure_index(db_session)
+
+    raw_queries = [
+        '"python*',
+        "NEAR/3",
+        "NEAR / 5",
+        "NEAR",
+        "[bracket]",
+        "{col}:val",
+        "title:python",
+        "foo:bar",
+        "col:*",
+        "*",
+        "***",
+        '""',
+        '"   "',
+        '"unclosed',
+        'unclosed"',
+        "python AND",
+        "AND",
+        "OR",
+        "NOT",
+        "NOT python",
+        "python + basics",
+        "^python",
+        "pre-k / early childhood",
+        "teacher's guide",
+        "math: algebra (fractions)",
+    ]
+
+    for raw in raw_queries:
+        clean = sanitize_query(raw)
+        if clean:
+            # Must execute without sqlite3.OperationalError: syntax error
+            res = db_session.execute(
+                text(f"SELECT rowid FROM {search._TABLE} WHERE {search._TABLE} MATCH :q"),
+                {"q": clean},
+            ).fetchall()
+            assert isinstance(res, list)
+
+
+def test_api_search_module_reexports():
+    from api.search import (
+        build_fts_query,
+        rank,
+        sanitize_fts5_query,
+        sanitize_fts_query,
+        sanitize_query,
+        search_resources,
+        tokenize,
+    )
+
+    assert callable(sanitize_query)
+    assert callable(sanitize_fts_query)
+    assert callable(sanitize_fts5_query)
+    assert callable(build_fts_query)
+    assert callable(rank)
+    assert callable(tokenize)
+    assert callable(search_resources)
+    assert sanitize_query('"python*') == "python"
+    assert sanitize_query("NEAR/3") == "near"
+
