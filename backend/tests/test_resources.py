@@ -456,3 +456,69 @@ def test_udl_coverage_sql_matches_python_loop_on_seed(db_session):
         assert cov["representation"] == per_principle["representation"], case
         assert cov["action_expression"] == per_principle["action_expression"], case
         assert cov["by_type"] == by_type, case
+
+
+def test_ids_query_parameter_returns_only_matching_resources(client):
+    r1 = client.post("/api/resources", json=_payload(link="https://ex1.com", title="R1")).json()
+    r2 = client.post("/api/resources", json=_payload(link="https://ex2.com", title="R2")).json()
+    r3 = client.post("/api/resources", json=_payload(link="https://ex3.com", title="R3")).json()
+
+    # Query with multiple comma-separated IDs
+    resp = client.get(f"/api/resources?ids={r1['id']},{r3['id']}")
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["total"] == 2
+    returned_ids = {r["id"] for r in data["items"]}
+    assert returned_ids == {r1["id"], r3["id"]}
+
+    # Query with single ID
+    resp_single = client.get(f"/api/resources?ids={r2['id']}")
+    assert resp_single.status_code == 200
+    data_single = resp_single.json()
+    assert data_single["total"] == 1
+    assert data_single["items"][0]["id"] == r2["id"]
+
+    # Query with spaces and non-existent IDs
+    resp_mixed = client.get(f"/api/resources?ids= {r1['id']} , 999999 ")
+    assert resp_mixed.status_code == 200
+    data_mixed = resp_mixed.json()
+    assert data_mixed["total"] == 1
+    assert data_mixed["items"][0]["id"] == r1["id"]
+
+    # Query with empty ids parameter -> does not filter by IDs
+    resp_empty = client.get("/api/resources?ids=")
+    assert resp_empty.status_code == 200
+    assert resp_empty.json()["total"] >= 3
+
+    # Query with invalid ids (non-numeric) -> matches nothing
+    resp_invalid = client.get("/api/resources?ids=abc,def")
+    assert resp_invalid.status_code == 200
+    assert resp_invalid.json()["total"] == 0
+    assert len(resp_invalid.json()["items"]) == 0
+
+    # Query combined with another filter (subject)
+    r4 = client.post("/api/resources", json=_payload(link="https://ex4.com", subject="Science", title="R4")).json()
+    resp_filtered = client.get(f"/api/resources?ids={r1['id']},{r4['id']}&subject=Science")
+    assert resp_filtered.status_code == 200
+    assert resp_filtered.json()["total"] == 1
+    assert resp_filtered.json()["items"][0]["id"] == r4["id"]
+
+
+def test_base_query_ids_filtering(db_session):
+    from app.schemas.resource import ResourceCreate
+    from app.services import resource_service
+
+    r1 = resource_service.create_resource(db_session, ResourceCreate(**_payload(link="https://bq1.com")))
+    r2 = resource_service.create_resource(db_session, ResourceCreate(**_payload(link="https://bq2.com")))
+
+    # Passing comma-separated string to _base_query
+    stmt = resource_service._base_query(ids=f"{r1.id}")
+    rows = list(db_session.execute(stmt).scalars().all())
+    assert len(rows) == 1
+    assert rows[0].id == r1.id
+
+    # Passing list of integers to _base_query
+    stmt2 = resource_service._base_query(ids=[r1.id, r2.id])
+    rows2 = list(db_session.execute(stmt2).scalars().all())
+    assert len(rows2) == 2
+

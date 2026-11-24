@@ -268,3 +268,27 @@ test("isSortOption correctly validates supported sort options", () => {
   assert.ok(!isSortOption(undefined));
 });
 
+test("BrowsePage passes saved IDs directly to GET /api/resources when filters.saved is active and no duration constraint is set", async () => {
+  const fs = await import("node:fs");
+  const path = await import("node:path");
+  const { fileURLToPath } = await import("node:url");
+  const dirname = path.dirname(fileURLToPath(import.meta.url));
+  const browsePagePath = path.resolve(dirname, "../pages/BrowsePage.tsx");
+  const browseSource = fs.readFileSync(browsePagePath, "utf-8");
+
+  // Verify that when filters.saved is active without duration constraint,
+  // idsParam is derived from savedIds and passed to searchResources
+  assert.ok(
+    browseSource.includes("const idsParam = filters.saved ? Array.from(savedIds).sort((a, b) => a - b).join(\",\") : undefined;"),
+    "BrowsePage must format saved IDs as comma-separated string"
+  );
+  assert.ok(
+    browseSource.includes("searchResources({ ...toQuery(filters), ids: idsParam, limit: PAGE_SIZE, offset: 0 })"),
+    "BrowsePage must pass ids directly to searchResources"
+  );
+  // Verify that full library scan (looping up to 5000 offset) is guarded by filters.duration only
+  assert.ok(browseSource.includes("if (filters.duration) {"), "Duration branch must only check filters.duration");
+  assert.ok(!browseSource.includes("if (filters.duration || filters.saved) {"), "Must not scan full library for saved without duration");
+});
+
+

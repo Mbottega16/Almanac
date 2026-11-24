@@ -64,7 +64,7 @@ export default function BrowsePage({
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [view, setView] = useState<ViewMode>(loadViewMode);
-  // Duration-filter or Saved-filter mode: when duration or saved is set we
+  // Duration-filter mode: when a client-side duration bucket constraint is set we
   // fetch candidate resources and filter/page them client-side.
   const [localPool, setLocalPool] = useState<Resource[] | null>(null);
   const [savedIds, setSavedIds] = useState<Set<number>>(() => new Set(loadSavedResourceIds()));
@@ -118,7 +118,7 @@ export default function BrowsePage({
     setLoading(true);
     setError(null);
     const handle = setTimeout(() => {
-      if (filters.duration || filters.saved) {
+      if (filters.duration) {
         if (filters.saved && savedIds.size === 0) {
           setLocalPool([]);
           setResources([]);
@@ -134,9 +134,11 @@ export default function BrowsePage({
           const all: Resource[] = [];
           let apiTotal = Infinity;
           let unmatchedTerms: string[] = [];
+          const idsParam = filters.saved ? Array.from(savedIds).sort((a, b) => a - b).join(",") : undefined;
           for (let offset = 0; offset < apiTotal && offset < 5000; offset += 200) {
             const res = await searchResources({
               ...toQuery(filters),
+              ids: idsParam,
               limit: 200,
               offset,
             });
@@ -172,8 +174,19 @@ export default function BrowsePage({
             if (mine === generation.current) setLoading(false);
           });
       } else {
+        if (filters.saved && savedIds.size === 0) {
+          setLocalPool([]);
+          setResources([]);
+          setTotal(0);
+          setUnmatched([]);
+          setLoading(false);
+          setCoverage(null);
+          return;
+        }
+
         setLocalPool(null);
-        searchResources({ ...toQuery(filters), limit: PAGE_SIZE, offset: 0 })
+        const idsParam = filters.saved ? Array.from(savedIds).sort((a, b) => a - b).join(",") : undefined;
+        searchResources({ ...toQuery(filters), ids: idsParam, limit: PAGE_SIZE, offset: 0 })
           .then((res) => {
             if (mine !== generation.current) return;
             setResources(res.items);
@@ -192,7 +205,8 @@ export default function BrowsePage({
 
       if (themeActive) {
         const { udl: _udl, ...coverageFilters } = toQuery(filters);
-        fetchUdlCoverage(coverageFilters)
+        const idsParam = filters.saved ? Array.from(savedIds).sort((a, b) => a - b).join(",") : undefined;
+        fetchUdlCoverage({ ...coverageFilters, ids: idsParam })
           .then((c) => mine === generation.current && setCoverage(c))
           .catch(() => setCoverage(null));
       } else {
@@ -213,7 +227,8 @@ export default function BrowsePage({
     }
     const mine = generation.current;
     setLoadingMore(true);
-    searchResources({ ...toQuery(filters), limit: PAGE_SIZE, offset: resources.length })
+    const idsParam = filters.saved ? Array.from(savedIds).sort((a, b) => a - b).join(",") : undefined;
+    searchResources({ ...toQuery(filters), ids: idsParam, limit: PAGE_SIZE, offset: resources.length })
       .then((res) => {
         if (mine !== generation.current) return;
         setResources((prev) => {
@@ -224,7 +239,7 @@ export default function BrowsePage({
       })
       .catch(() => {})
       .finally(() => setLoadingMore(false));
-  }, [filters, hasMore, loadingMore, resources.length, localPool]);
+  }, [filters, hasMore, loadingMore, resources.length, localPool, savedIds]);
 
   // Fetch the next page when the end of the list scrolls into view. The
   // button below stays as the fallback for keyboards and old browsers.

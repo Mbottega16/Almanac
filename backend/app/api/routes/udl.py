@@ -12,6 +12,7 @@ router = APIRouter()
 @router.get("/udl-coverage", response_model=UdlCoverageOut)
 def udl_coverage(
     q: str | None = None,
+    ids: str | None = None,
     subject: str | None = None,
     grade_band: str | None = None,
     tag: str | None = None,
@@ -65,6 +66,7 @@ def udl_coverage(
         granularity=granularity,
         standard=standard,
         age=age,
+        ids=ids,
     )
 
 

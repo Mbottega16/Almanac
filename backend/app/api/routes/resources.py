@@ -63,6 +63,7 @@ def _to_out(resource: Resource) -> ResourceOut:
 @router.get("/resources", response_model=ResourceListOut)
 def search_resources(
     q: str | None = None,
+    ids: str | None = None,
     subject: str | None = None,
     grade_band: str | None = None,
     resource_type: str | None = None,
@@ -91,6 +92,7 @@ def search_resources(
 
     Query Parameters:
         q (str | None): Free-text search terms matching title, description, or tags.
+        ids (str | None): Optional comma-separated integer IDs to filter by (e.g. "1,2,3").
         subject (str | None): Academic subject filter (e.g., "Math", "Science").
         grade_band (str | None): Target grade band (e.g., "K-2", "3-5", "6-8", "9-12").
         resource_type (str | None): Resource format/type (e.g., "video", "worksheet", "simulation").
@@ -121,7 +123,7 @@ def search_resources(
     total, items, meta = resource_service.list_resources(
         db, clean_q, subject, grade_band, resource_type, scope, publisher, granularity,
         cost, source_site, udl, tag, standard, age, limit, offset,
-        audience=audience, credit_type=credit_type, sort=sort,
+        audience=audience, credit_type=credit_type, sort=sort, ids=ids,
     )
     return ResourceListOut(
         total=total,

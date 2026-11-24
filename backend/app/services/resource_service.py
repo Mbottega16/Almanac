@@ -165,11 +165,27 @@ def _base_query(
     age: int | None = None,
     audience: str | None = None,
     credit_type: str | None = None,
+    ids: str | list[int] | None = None,
 ):
     """Hard filters only. Free-text `q` is not a filter here — it's a ranking
     problem, handled by `app.services.search` so that a query which matches
     nothing exactly can still fall back to what the library does have."""
     stmt = select(Resource)
+    if ids is not None:
+        if isinstance(ids, str):
+            parsed_ids = []
+            for part in ids.split(","):
+                part = part.strip()
+                if part:
+                    try:
+                        parsed_ids.append(int(part))
+                    except ValueError:
+                        pass
+            if parsed_ids or ids.strip():
+                stmt = stmt.where(Resource.id.in_(parsed_ids))
+        else:
+            parsed_ids = [int(x) for x in ids]
+            stmt = stmt.where(Resource.id.in_(parsed_ids))
     if audience:
         stmt = stmt.where(Resource.audience == audience)
     if credit_type == "any":
@@ -245,6 +261,7 @@ def list_resources(
     audience: str | None = None,
     credit_type: str | None = None,
     sort: str = "newest",
+    ids: str | None = None,
 ) -> tuple[int, list[Resource], dict]:
     """Returns (total, page, search_meta). `search_meta` is empty for a plain
     filter browse and describes the query's fate when `q` is set — which
@@ -253,7 +270,7 @@ def list_resources(
         subject=subject, grade_band=grade_band, resource_type=resource_type,
         scope=scope, publisher=publisher, granularity=granularity, cost=cost,
         source_site=source_site, udl=udl, tag=tag, standard=standard, age=age,
-        audience=audience, credit_type=credit_type,
+        audience=audience, credit_type=credit_type, ids=ids,
     )
     stmt = _base_query(**filters)
     result = search.rank(db, q, _allowed_ids(db, stmt, filters)) if q and q.strip() else None
@@ -486,6 +503,7 @@ def udl_coverage(
     granularity: str | None = None,
     standard: str | None = None,
     age: int | None = None,
+    ids: str | None = None,
 ) -> dict:
     """For a theme search, how many matching resources hit each UDL principle
     and each resource type — so a teacher can see at a glance which of the
@@ -506,6 +524,7 @@ def udl_coverage(
         granularity=granularity,
         standard=standard,
         age=age,
+        ids=ids,
     )
     stmt = _base_query(**filters)
     ranked = search.rank(db, q, _allowed_ids(db, stmt, filters)) if q and q.strip() else None

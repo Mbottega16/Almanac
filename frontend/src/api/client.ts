@@ -151,6 +151,7 @@ async function apiPost<T>(path: string, body?: unknown): Promise<T> {
 
 export interface ResourceQuery {
   q?: string;
+  ids?: string;
   subject?: string;
   grade_band?: string;
   resource_type?: string;
@@ -217,6 +218,7 @@ export function fetchLibraryStats(): Promise<LibraryStats> {
 
 export interface UdlCoverageQuery {
   q?: string;
+  ids?: string;
   subject?: string;
   grade_band?: string;
   resource_type?: string;
