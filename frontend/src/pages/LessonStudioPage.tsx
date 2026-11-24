@@ -25,7 +25,7 @@ import {
   saveLessons,
 } from "../lessonStudio";
 
-export { lessonFromResource };
+export { lessonFromResource, PrincipleCard };
 export type { MyLesson, Companion };
 
 function toText(l: MyLesson): string {
@@ -347,14 +347,23 @@ function PrincipleCard({
   onToggle: (key: string) => void;
   onChange: (p: Partial<MyLesson>) => void;
 }) {
+  const [query, setQuery] = useState(lesson.title || "");
+  const userEditedRef = useRef(false);
   const [found, setFound] = useState<Resource[] | null>(null);
   const [busy, setBusy] = useState(false);
   const mine = lesson.companions.filter((c) => c.principle === principle);
+
+  useEffect(() => {
+    if (!userEditedRef.current) {
+      setQuery(lesson.title || "");
+    }
+  }, [lesson.title]);
 
   const find = async () => {
     setBusy(true);
     try {
       const r = await searchResources({
+        q: query.trim() || lesson.title,
         subject: lesson.subject || undefined,
         grade_band: lesson.grade_band || undefined,
         udl: principle,
@@ -371,6 +380,37 @@ function PrincipleCard({
     }
   };
 
+  useEffect(() => {
+    let active = true;
+    setBusy(true);
+    const t = setTimeout(() => {
+      searchResources({
+        q: query.trim() || lesson.title,
+        subject: lesson.subject || undefined,
+        grade_band: lesson.grade_band || undefined,
+        udl: principle,
+        audience: "students",
+        granularity: "specific",
+        limit: 6,
+      })
+        .then((r) => {
+          if (!active) return;
+          const taken = new Set(lesson.companions.map((c) => c.id));
+          setFound(r.items.filter((i) => !taken.has(i.id) && i.link !== lesson.baseLink));
+        })
+        .catch(() => {
+          if (active) setFound([]);
+        })
+        .finally(() => {
+          if (active) setBusy(false);
+        });
+    }, 250);
+    return () => {
+      active = false;
+      clearTimeout(t);
+    };
+  }, [query, lesson.title, lesson.subject, lesson.grade_band, principle, lesson.baseLink]);
+
   const attach = (r: Resource) => {
     onChange({ companions: [...lesson.companions, { id: r.id, title: r.title || r.link, link: r.link, principle }] });
     setFound((f) => (f ? f.filter((x) => x.id !== r.id) : f));
@@ -378,7 +418,42 @@ function PrincipleCard({
 
   return (
     <section className={`studio-card studio-${principle}`}>
-      <h3>{UDL_LABELS[principle]}</h3>
+      <div className="studio-card-header">
+        <h3>{UDL_LABELS[principle]}</h3>
+        <div className="studio-card-search">
+          <input
+            type="text"
+            className="studio-query-input"
+            value={query}
+            onChange={(e) => {
+              userEditedRef.current = true;
+              setQuery(e.target.value);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                find();
+              }
+            }}
+            placeholder={`Search ${UDL_LABELS[principle]} resources…`}
+            aria-label={`Search ${UDL_LABELS[principle]} resources`}
+          />
+          {query ? (
+            <button
+              type="button"
+              className="studio-query-clear"
+              onClick={() => {
+                userEditedRef.current = true;
+                setQuery("");
+              }}
+              aria-label="Clear search"
+              title="Clear search"
+            >
+              ✕
+            </button>
+          ) : null}
+        </div>
+      </div>
       <ul className="studio-options">
         {UDL_OPTIONS[principle].map((o) => (
           <li key={o.key}>
