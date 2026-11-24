@@ -143,7 +143,31 @@ _RELEVANCE_SHARE = 0.5
 _DEAD_PENALTY = _COVERAGE_WEIGHT * 2
 
 _TABLE = "resources_fts"
-_WORD_RE = re.compile(r"[a-z0-9]+")
+
+# Recognized curriculum standard code patterns (CCSS, NGSS, C3).
+# Preserved during query sanitization and tokenization as hyphenated/dotted tokens.
+_STANDARD_CODE_PATTERNS = (
+    # CCSS full form: CCSS.MATH.CONTENT.6.RP.A.3, CCSS.ELA-LITERACY.RI.4.1
+    re.compile(r"\bCCSS\.[A-Za-z-]+(?:\.[A-Za-z0-9-]+){2,6}[a-z]?\b", re.I),
+    # NGSS performance expectations: MS-LS1-1, 3-LS1-1, HS-PS2-4, K-ESS2-1, NGSS.MS-ESS2-5
+    re.compile(r"\b(?:NGSS\.)?(?:K|[1-5]|MS|HS)-[A-Za-z]{2,4}\d?-\d{1,2}\b", re.I),
+    # C3 Framework: D2.Civ.1.6-8, D2.His.3.9-12
+    re.compile(r"\bD[1-4]\.[A-Za-z]{2,4}\.\d{1,2}\.(?:K-2|3-5|6-8|9-12)\b", re.I),
+    # CCSS loose form: 6.RP.A.3, K.CC.A.1, RL.6.1, RI.4.1, W.7.2.b
+    re.compile(r"\b(?:K|\d{1,2}|[A-Za-z]{1,4})\.[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+){1,4}[a-z]?\b", re.I),
+)
+
+_WORD_OR_STANDARD_RE = re.compile(
+    r"(?:"
+    r"ccss\.[a-z-]+(?:\.[a-z0-9-]+){2,6}[a-z]?"
+    r"|(?:ngss\.)?(?:k|[1-5]|ms|hs)-[a-z]{2,4}\d?-\d{1,2}"
+    r"|d[1-4]\.[a-z]{2,4}\.\d{1,2}\.(?:k-2|3-5|6-8|9-12)"
+    r"|(?:k|\d{1,2}|[a-z]{1,4})\.[a-z0-9-]+(?:\.[a-z0-9-]+){1,4}[a-z]?"
+    r"|[a-z0-9]+"
+    r")",
+    re.I,
+)
+_WORD_RE = _WORD_OR_STANDARD_RE
 
 
 def sanitize_query(query: str | None) -> str:
@@ -157,6 +181,10 @@ def sanitize_query(query: str | None) -> str:
     - Proximity operators & slashes (e.g. 'NEAR/3', 'NEAR')
     - Standalone or malformed boolean operators (e.g. 'AND', 'OR', 'NOT')
     - Punctuation that triggers FTS5 column/operator syntax (-, :, /, \\, ^, +, ~)
+
+    Recognized curriculum standard code patterns (e.g. CCSS, NGSS, C3 formats)
+    are detected and preserved before stripping punctuation, maintaining
+    hyphenated and dotted alphanumeric tokens.
     """
     if not query:
         return ""
@@ -174,6 +202,21 @@ def sanitize_query(query: str | None) -> str:
 
     # Strip single quotes (unquoted single quotes trigger FTS5 syntax errors)
     text_ = text_.replace("'", " ")
+
+    # Detect recognized standard codes before stripping punctuation so that
+    # hyphenated and dotted alphanumeric tokens are preserved.
+    tokens: dict[str, str] = {}
+    counter = 0
+
+    def _preserve_std(m: re.Match) -> str:
+        nonlocal counter
+        placeholder = f"___ALMSTDTOKEN{counter}___"
+        counter += 1
+        tokens[placeholder] = m.group(0)
+        return placeholder
+
+    for pat in _STANDARD_CODE_PATTERNS:
+        text_ = pat.sub(_preserve_std, text_)
 
     # Strip brackets: [ ], { }, ( )
     text_ = re.sub(r"[\[\]{}()]", " ", text_)
@@ -196,6 +239,10 @@ def sanitize_query(query: str | None) -> str:
 
     # Lowercase boolean operators (AND, OR, NOT, NEAR) so FTS5 treats them as words
     text_ = re.sub(r"\b(AND|OR|NOT|NEAR)\b", lambda m: m.group(0).lower(), text_)
+
+    # Restore preserved standard codes
+    for placeholder, original in tokens.items():
+        text_ = text_.replace(placeholder, original)
 
     # Remove empty quotes
     text_ = re.sub(r'"\s*"', " ", text_)
@@ -232,6 +279,8 @@ def _stem(word: str) -> str:
     index stems with Porter on both sides, so this only has to agree with
     itself — Porter re-stemming an already-trimmed plural lands in the same
     place."""
+    if "." in word or "-" in word:
+        return word
     if len(word) > 4 and word.endswith("ies"):
         return word[:-3] + "y"
     if len(word) > 4 and word.endswith("es") and word[:-2].endswith(("s", "x", "z", "ch", "sh")):
@@ -272,6 +321,38 @@ def _field_text(resource: Resource) -> dict[str, str]:
     credit = _CREDIT_WORDS.get(resource.credit_type or "", "")
     if resource.credit_note:
         credit = f"{credit} {resource.credit_note}"
+
+    # Include parsed standard codes alongside raw standards text
+    std_codes: list[str] = []
+    if resource.standards:
+        std_codes.append(resource.standards)
+    try:
+        if getattr(resource, "standards_rel", None):
+            for s in resource.standards_rel:
+                code = getattr(s, "code", None)
+                if code and code not in std_codes:
+                    std_codes.append(code)
+    except Exception:
+        pass
+
+    if resource.standards:
+        for pat in _STANDARD_CODE_PATTERNS:
+            for m in pat.findall(resource.standards):
+                code = m.strip(". ")
+                if code and code not in std_codes:
+                    std_codes.append(code)
+
+    # For full CCSS codes, also index loose sub-codes (e.g. RI.4.1 from CCSS.ELA-LITERACY.RI.4.1)
+    for code in list(std_codes):
+        if code.upper().startswith("CCSS."):
+            parts = code.split(".")
+            if len(parts) >= 3:
+                for i in range(1, len(parts) - 1):
+                    sub = ".".join(parts[i:])
+                    for pat in _STANDARD_CODE_PATTERNS:
+                        if pat.fullmatch(sub) and sub not in std_codes:
+                            std_codes.append(sub)
+
     return {
         "title": resource.title or "",
         "tags": " ".join(t.name for t in resource.tags),
@@ -287,7 +368,7 @@ def _field_text(resource: Resource) -> dict[str, str]:
         "credit": credit,
         "scope": resource.scope or "",
         "materials": resource.materials or "",
-        "standards": resource.standards or "",
+        "standards": " ".join(std_codes),
         "udl_rationale": resource.udl_rationale or "",
         "granularity": resource.granularity or "",
     }
@@ -382,7 +463,9 @@ def rebuild_index(db: Session) -> int:
     rows = (
         db.execute(
             select(Resource).options(
-                selectinload(Resource.tags), selectinload(Resource.udl_principles)
+                selectinload(Resource.tags),
+                selectinload(Resource.udl_principles),
+                selectinload(Resource.standards_rel),
             )
         )
         .scalars()
@@ -395,8 +478,9 @@ def rebuild_index(db: Session) -> int:
 
 
 def _quote(term: str) -> str:
-    # Terms are [a-z0-9]+ after tokenizing; quoting stops FTS reading a term
-    # like "or"/"not"/"near" as an operator.
+    # Terms are alphanumeric or standard codes after tokenizing; quoting stops
+    # FTS reading a term like "or"/"not"/"near" as an operator and preserves
+    # dotted/hyphenated standard codes as exact token phrases.
     return f'"{term}"'
 
 
@@ -487,7 +571,9 @@ def _rank_fts(db: Session, terms: list[str], allowed: set[int] | None) -> dict:
 
 def _rank_python(db: Session, terms: list[str], allowed: set[int] | None) -> dict:
     stmt = select(Resource).options(
-        selectinload(Resource.tags), selectinload(Resource.udl_principles)
+        selectinload(Resource.tags),
+        selectinload(Resource.udl_principles),
+        selectinload(Resource.standards_rel),
     )
     if allowed is not None:
         stmt = stmt.where(Resource.id.in_(allowed))

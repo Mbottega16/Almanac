@@ -551,3 +551,141 @@ def test_api_search_module_reexports():
     assert sanitize_query('"python*') == "python"
     assert sanitize_query("NEAR/3") == "near"
 
+
+def test_sanitize_query_preserves_standard_codes():
+    from app.services.search import sanitize_query
+
+    # CCSS full form
+    assert sanitize_query("CCSS.ELA-LITERACY.RI.4.1") == "CCSS.ELA-LITERACY.RI.4.1"
+    assert sanitize_query("ccss.math.content.6.rp.a.3") == "ccss.math.content.6.rp.a.3"
+    assert sanitize_query("[CCSS.ELA-LITERACY.RI.4.1]") == "CCSS.ELA-LITERACY.RI.4.1"
+    assert sanitize_query("standards: CCSS.ELA-LITERACY.RI.4.1") == "standards CCSS.ELA-LITERACY.RI.4.1"
+    assert sanitize_query("CCSS.ELA-LITERACY.RI.4.1*") == "CCSS.ELA-LITERACY.RI.4.1"
+    assert sanitize_query('"CCSS.ELA-LITERACY.RI.4.1"') == '"CCSS.ELA-LITERACY.RI.4.1"'
+
+    # NGSS performance expectations
+    assert sanitize_query("MS-LS1-1") == "MS-LS1-1"
+    assert sanitize_query("3-LS1-1") == "3-LS1-1"
+    assert sanitize_query("HS-PS2-4") == "HS-PS2-4"
+    assert sanitize_query("NGSS.MS-ESS2-5") == "NGSS.MS-ESS2-5"
+    assert sanitize_query("[MS-LS1-1]") == "MS-LS1-1"
+
+    # C3 Framework
+    assert sanitize_query("D2.Civ.1.6-8") == "D2.Civ.1.6-8"
+    assert sanitize_query("D2.His.3.9-12") == "D2.His.3.9-12"
+
+    # CCSS loose form
+    assert sanitize_query("6.RP.A.3") == "6.RP.A.3"
+    assert sanitize_query("RI.4.1") == "RI.4.1"
+
+    # Combined queries with standard codes and keywords
+    assert sanitize_query("reading CCSS.ELA-LITERACY.RI.4.1 lesson") == "reading CCSS.ELA-LITERACY.RI.4.1 lesson"
+    assert sanitize_query("weather MS-LS1-1 activity") == "weather MS-LS1-1 activity"
+
+
+def test_tokenize_preserves_standard_code_tokens():
+    from app.services.search import tokenize
+
+    assert tokenize("CCSS.ELA-LITERACY.RI.4.1") == ["ccss.ela-literacy.ri.4.1"]
+    assert tokenize("MS-LS1-1") == ["ms-ls1-1"]
+    assert tokenize("D2.Civ.1.6-8") == ["d2.civ.1.6-8"]
+    assert tokenize("reading CCSS.ELA-LITERACY.RI.4.1") == ["reading", "ccss.ela-literacy.ri.4.1"]
+    assert tokenize("weather MS-LS1-1 activity") == ["weather", "ms-ls1-1", "activity"]
+
+
+def test_search_by_standard_code_exact_match(client, backend):
+    """Searching for a curriculum standard code like 'CCSS.ELA-LITERACY.RI.4.1'
+    returns matching indexed resources and distinguishes between different standards."""
+    _make(
+        client,
+        "https://ex.com/ri-4-1",
+        title="Grade 4 Reading Comprehension",
+        subject="ELA",
+        grade_band="3-5",
+        standards="Aligned to CCSS.ELA-LITERACY.RI.4.1",
+    )
+    _make(
+        client,
+        "https://ex.com/ri-4-2",
+        title="Grade 4 Main Idea and Details",
+        subject="ELA",
+        grade_band="3-5",
+        standards="Aligned to CCSS.ELA-LITERACY.RI.4.2",
+    )
+    _make(
+        client,
+        "https://ex.com/ngss-cells",
+        title="Cell Structure Investigation",
+        subject="Science",
+        grade_band="6-8",
+        standards="NGSS MS-LS1-1 and 3-LS1-1",
+    )
+    _make(
+        client,
+        "https://ex.com/c3-civics",
+        title="Civic Participation Unit",
+        subject="Social Studies",
+        grade_band="6-8",
+        standards="D2.Civ.1.6-8",
+    )
+
+    # 1. Exact full CCSS code search matches target resource and not the adjacent standard
+    resp = client.get("/api/resources", params={"q": "CCSS.ELA-LITERACY.RI.4.1"})
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["total"] == 1
+    assert body["items"][0]["link"] == "https://ex.com/ri-4-1"
+    assert "ccss.ela-literacy.ri.4.1" in body["matched_terms"]
+
+    # 2. Case-insensitive query matching
+    resp_lower = client.get("/api/resources", params={"q": "ccss.ela-literacy.ri.4.1"})
+    assert resp_lower.status_code == 200
+    body_lower = resp_lower.json()
+    assert body_lower["total"] == 1
+    assert body_lower["items"][0]["link"] == "https://ex.com/ri-4-1"
+
+    # 3. NGSS standard code query
+    resp_ngss = client.get("/api/resources", params={"q": "MS-LS1-1"})
+    assert resp_ngss.status_code == 200
+    body_ngss = resp_ngss.json()
+    assert body_ngss["total"] == 1
+    assert body_ngss["items"][0]["link"] == "https://ex.com/ngss-cells"
+    assert "ms-ls1-1" in body_ngss["matched_terms"]
+
+    # 4. C3 standard code query
+    resp_c3 = client.get("/api/resources", params={"q": "D2.Civ.1.6-8"})
+    assert resp_c3.status_code == 200
+    body_c3 = resp_c3.json()
+    assert body_c3["total"] == 1
+    assert body_c3["items"][0]["link"] == "https://ex.com/c3-civics"
+    assert "d2.civ.1.6-8" in body_c3["matched_terms"]
+
+    # 5. Combined keyword + standard code query
+    resp_combo = client.get("/api/resources", params={"q": "comprehension CCSS.ELA-LITERACY.RI.4.1"})
+    assert resp_combo.status_code == 200
+    body_combo = resp_combo.json()
+    assert body_combo["total"] == 1
+    assert body_combo["items"][0]["link"] == "https://ex.com/ri-4-1"
+
+
+def test_field_text_includes_parsed_standard_codes(db_session):
+    from app.models.resource import Resource
+    from app.models.standard import Standard
+    from app.services.search import _field_text
+
+    std = Standard(code="CCSS.ELA-LITERACY.RI.4.1", framework="CCSS")
+    db_session.add(std)
+    db_session.flush()
+
+    res = Resource(
+        link="https://ex.com/field-text-test",
+        title="Field Text Test",
+        subject="ELA",
+        standards="Aligned to reading standard",
+        standards_rel=[std],
+    )
+    fields = _field_text(res)
+    assert "CCSS.ELA-LITERACY.RI.4.1" in fields["standards"]
+    assert "Aligned to reading standard" in fields["standards"]
+
+
