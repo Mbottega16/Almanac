@@ -8,6 +8,7 @@ import {
   UdlPrinciple,
   fetchGradeBands,
   fetchSubjects,
+  isAlmanacOriginal,
   searchResources,
 } from "../api/client";
 import { UDL_OPTIONS } from "../udlOptions";
@@ -353,7 +354,11 @@ function Editor({ lesson, onChange, onDelete }: { lesson: MyLesson; onChange: (p
         </label>
         {lesson.baseLink && (
           <p className="studio-base wide">
-            Based on <a href={lesson.baseLink} target="_blank" rel="noreferrer">{lesson.baseTitle || lesson.baseLink}</a>. The lesson text stays at the source.
+            Based on {isAlmanacOriginal(lesson.baseLink) ? (
+              <strong>{lesson.baseTitle || lesson.baseLink}</strong>
+            ) : (
+              <a href={lesson.baseLink} target="_blank" rel="noreferrer">{lesson.baseTitle || lesson.baseLink}</a>
+            )}. The lesson text stays at the source.
           </p>
         )}
       </div>
@@ -434,7 +439,11 @@ function PrincipleCard({
         <ul className="studio-companions">
           {mine.map((c) => (
             <li key={c.id}>
-              <a href={c.link} target="_blank" rel="noreferrer">{c.title}</a>
+              {isAlmanacOriginal(c.link) ? (
+                <span className="studio-companion-title">{c.title} <span className="almanac-original-badge">Almanac Original</span></span>
+              ) : (
+                <a href={c.link} target="_blank" rel="noreferrer">{c.title}</a>
+              )}
               <button onClick={() => onChange({ companions: lesson.companions.filter((x) => x.id !== c.id) })} aria-label={`Remove ${c.title}`}>✕</button>
             </li>
           ))}
@@ -448,9 +457,15 @@ function PrincipleCard({
           {found.length === 0 && <li className="studio-note">Nothing new found for this lesson.</li>}
           {found.map((r) => (
             <li key={r.id}>
-              <a href={r.link} target="_blank" rel="noreferrer">
-                {r.title || r.link}
-              </a>
+              {isAlmanacOriginal(r.link) ? (
+                <span className="studio-companion-title">
+                  {r.title || r.link} <span className="almanac-original-badge">Almanac Original</span>
+                </span>
+              ) : (
+                <a href={r.link} target="_blank" rel="noreferrer">
+                  {r.title || r.link}
+                </a>
+              )}
               <span>{[r.subject, r.grade_band, r.resource_type].filter(Boolean).join(" · ")}</span>
               <button onClick={() => attach(r)}>Add</button>
             </li>

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-import { ApiError, fetchAuthStatus, markVisited, randomResource, searchResources } from "./api/client";
+import { ApiError, fetchAuthStatus, isAlmanacOriginal, markVisited, randomResource, searchResources } from "./api/client";
 import { EMPTY_FILTERS, Filters } from "./api/filters";
 import LoginGate from "./components/LoginGate";
 import {
@@ -63,7 +63,18 @@ export default function App() {
     setRolling(true);
     try {
       const r = await randomResource();
-      window.open(r.link, "_blank", "noopener,noreferrer");
+      if (isAlmanacOriginal(r.link)) {
+        // In Surprise Me, route original resources internally.
+        setBrowseFilters({
+          ...EMPTY_FILTERS,
+          q: r.title || r.link,
+        });
+        setBrowseKey((k) => k + 1);
+        setTab("browse");
+        setDiscovering(false);
+      } else {
+        window.open(r.link, "_blank", "noopener,noreferrer");
+      }
       markVisited(r.id).catch(() => {});
     } catch {
       // Silent — a failed roll just means "try again".

@@ -1,6 +1,7 @@
 import { cachedLoad, clearSearchCache } from "./searchCache";
+import { isAlmanacOriginal } from "../almanacOriginal";
 
-export { clearSearchCache };
+export { clearSearchCache, isAlmanacOriginal };
 
 export interface Resource {
   id: number;
@@ -124,8 +125,10 @@ export function creditLabel(type: CreditType, hours: number | null): string {
 const BASE = import.meta.env.VITE_API_BASE_URL || "";
 
 export class ApiError extends Error {
-  constructor(public status: number, path: string) {
+  status: number;
+  constructor(status: number, path: string) {
     super(`Request to ${path} failed: ${status}`);
+    this.status = status;
   }
 }
 

@@ -271,8 +271,10 @@ html[data-contrast="high"] .udl-pill {
 
 html.high-contrast .cost-badge,
 html.high-contrast .scope-badge,
+html.high-contrast .almanac-original-badge,
 html[data-contrast="high"] .cost-badge,
-html[data-contrast="high"] .scope-badge {
+html[data-contrast="high"] .scope-badge,
+html[data-contrast="high"] .almanac-original-badge {
   border: 2px solid #000000 !important;
   font-weight: 700;
 }
@@ -1119,6 +1121,77 @@ html[data-contrast="high"] .export-dropdown-item:focus-visible {
   margin: 0 1.75rem 0 0;
   font-size: 1.05rem;
   line-height: 1.25;
+}
+
+.entry-card h3 button.entry-title-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-underline-offset: 2px;
+  line-height: inherit;
+  display: inline;
+}
+
+.entry-card h3 button.entry-title-btn:hover {
+  color: var(--accent);
+}
+
+.entry-card h3 button.entry-title-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+.almanac-original-badge {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  background: #5b50e0;
+  color: #ffffff;
+  margin-left: 0.45rem;
+  vertical-align: middle;
+  white-space: nowrap;
+  box-shadow: 0 1px 3px rgba(91, 80, 224, 0.25);
+  line-height: 1.25;
+}
+
+.nav-arrow {
+  display: inline-block;
+  font-size: 0.85em;
+  opacity: 0.7;
+  margin-left: 0.25rem;
+  text-decoration: none;
+  transition: transform 0.12s ease, opacity 0.12s ease;
+}
+
+.entry-card h3 a:hover .nav-arrow {
+  opacity: 1;
+  transform: translate(1px, -1px);
+}
+
+.entry-card.is-original {
+  cursor: pointer;
+}
+.entry-card.is-original .entry-card-body,
+.entry-card.is-original .entry-card-head {
+  cursor: default;
+}
+.entry-card.is-original .entry-card-headings h3 {
+  cursor: pointer;
 }
 
 .badge-row {
@@ -2189,7 +2262,8 @@ button,input,select { font:inherit; }
     line-height: 1.3 !important;
   }
 
-  .entry-card-headings h3 a {
+  .entry-card-headings h3 a,
+  .entry-card-headings h3 button.entry-title-btn {
     color: #000000 !important;
     text-decoration: underline !important;
     font-weight: 700 !important;
@@ -2224,7 +2298,8 @@ button,input,select { font:inherit; }
   .cost-badge,
   .scope-badge,
   .credit-badge,
-  .link-warn-badge {
+  .link-warn-badge,
+  .almanac-original-badge {
     display: inline-block !important;
     font-size: 0.72rem !important;
     font-weight: 600 !important;

@@ -7,6 +7,7 @@ import {
   UDL_LABELS,
   UdlPrinciple,
   creditLabel,
+  isAlmanacOriginal,
   markVisited,
 } from "../api/client";
 import {
@@ -17,7 +18,10 @@ import {
 } from "../bookmarks";
 import { tintFor } from "../palette";
 
+export { isAlmanacOriginal };
+
 function faviconUrl(link: string): string | null {
+  if (isAlmanacOriginal(link)) return null;
   try {
     const { hostname } = new URL(link);
     return `https://www.google.com/s2/favicons?sz=128&domain=${hostname}`;
@@ -86,9 +90,31 @@ export default function ResourceCard({
     }
   };
 
+  const isOriginal = isAlmanacOriginal(resource.link);
+
   const handleOpen = () => {
     markVisited(resource.id).catch(() => {});
     setVisited(true);
+  };
+
+  const handleToggleExpand = (e?: React.MouseEvent) => {
+    e?.stopPropagation();
+    handleOpen();
+    setExpanded((v) => !v);
+  };
+
+  const handleCardClick = (e: React.MouseEvent) => {
+    if (!isOriginal) return;
+    const target = e.target as HTMLElement;
+    if (
+      target.closest("button") ||
+      target.closest("a") ||
+      target.closest("input") ||
+      target.closest("select")
+    ) {
+      return;
+    }
+    handleToggleExpand(e);
   };
 
   const favicon = faviconUrl(resource.link);
@@ -145,6 +171,7 @@ export default function ResourceCard({
   const description = resource.description || "";
   const summary = description ? firstSentence(description) : "";
   const hasMore =
+    isOriginal ||
     description.length > summary.length ||
     resource.learning_outcomes.length > 0 ||
     !!resource.materials ||
@@ -158,8 +185,9 @@ export default function ResourceCard({
 
   return (
     <div
-      className={`entry-card view-${view}${visited ? " visited" : ""}`}
+      className={`entry-card view-${view}${visited ? " visited" : ""}${isOriginal ? " is-original" : ""}`}
       style={tintStyle}
+      onClick={isOriginal ? handleCardClick : undefined}
     >
       <div className="entry-card-accent" aria-hidden="true" />
       <div className="entry-card-head">
@@ -174,9 +202,29 @@ export default function ResourceCard({
         </div>
         <div className="entry-card-headings">
           <h3>
-            <a href={resource.link} target="_blank" rel="noreferrer" onClick={handleOpen}>
-              {resource.title || resource.link}
-            </a>
+            {isOriginal ? (
+              <>
+                <button
+                  type="button"
+                  className="entry-title-btn"
+                  onClick={handleToggleExpand}
+                  aria-expanded={expanded}
+                >
+                  {resource.title || resource.link}
+                </button>
+                <span
+                  className="almanac-original-badge original-badge"
+                  title="Almanac Original resource"
+                >
+                  Almanac Original
+                </span>
+              </>
+            ) : (
+              <a href={resource.link} target="_blank" rel="noreferrer" onClick={handleOpen}>
+                {resource.title || resource.link}
+                <span className="nav-arrow" aria-hidden="true"> ↗</span>
+              </a>
+            )}
           </h3>
           <span className="entry-card-url">{resource.link}</span>
           <div className="meta">
