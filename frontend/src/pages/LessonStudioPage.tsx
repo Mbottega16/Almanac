@@ -13,84 +13,20 @@ import {
 } from "../api/client";
 import { UDL_OPTIONS } from "../udlOptions";
 
-// A lesson here is the teacher's own adapted plan. It keeps a link to the library lesson it
-// started from (a pointer, never the lesson's text), the UDL moves the teacher chose, their
-// notes, and any companion resources. It lives in this browser; Export keeps it safe.
-const STORE_KEY = "almanac.studio";
+import {
+  Companion,
+  MyLesson,
+  STORE_KEY,
+  blankLesson,
+  emptyByPrinciple,
+  lessonFromResource,
+  loadLessons,
+  normalize,
+  saveLessons,
+} from "../lessonStudio";
 
-interface Companion {
-  id: number;
-  title: string;
-  link: string;
-  principle: UdlPrinciple;
-}
-
-interface MyLesson {
-  id: string;
-  title: string;
-  subject: string;
-  grade_band: string;
-  minutes: number | null;
-  goal: string;
-  baseTitle: string;
-  baseLink: string;
-  tweaks: Record<UdlPrinciple, string[]>;
-  notes: Record<UdlPrinciple, string>;
-  companions: Companion[];
-  updated: string;
-}
-
-const emptyByPrinciple = <T,>(make: () => T): Record<UdlPrinciple, T> => ({
-  engagement: make(),
-  representation: make(),
-  action_expression: make(),
-});
-
-function blankLesson(): MyLesson {
-  return {
-    id: `l${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
-    title: "",
-    subject: "",
-    grade_band: "",
-    minutes: null,
-    goal: "",
-    baseTitle: "",
-    baseLink: "",
-    tweaks: emptyByPrinciple<string[]>(() => []),
-    notes: emptyByPrinciple<string>(() => ""),
-    companions: [],
-    updated: new Date().toISOString(),
-  };
-}
-
-// Older or imported data may miss a field; fill it so the editor never crashes.
-function normalize(raw: Partial<MyLesson>): MyLesson {
-  const base = blankLesson();
-  const out: MyLesson = { ...base, ...raw, tweaks: { ...base.tweaks }, notes: { ...base.notes } };
-  for (const p of UDL_PRINCIPLES) {
-    out.tweaks[p] = Array.isArray(raw.tweaks?.[p]) ? (raw.tweaks![p] as string[]) : [];
-    out.notes[p] = typeof raw.notes?.[p] === "string" ? (raw.notes![p] as string) : "";
-  }
-  out.companions = Array.isArray(raw.companions) ? raw.companions : [];
-  return out;
-}
-
-function load(): MyLesson[] {
-  try {
-    const parsed = JSON.parse(localStorage.getItem(STORE_KEY) || "[]");
-    return Array.isArray(parsed) ? parsed.map(normalize) : [];
-  } catch {
-    return [];
-  }
-}
-
-function save(items: MyLesson[]) {
-  try {
-    localStorage.setItem(STORE_KEY, JSON.stringify(items));
-  } catch {
-    // per-viewer convenience only
-  }
-}
+export { lessonFromResource };
+export type { MyLesson, Companion };
 
 function toText(l: MyLesson): string {
   const lines = [`# ${l.title || "Untitled lesson"}`];
@@ -117,13 +53,50 @@ function download(name: string, text: string, type: string) {
   URL.revokeObjectURL(url);
 }
 
-export default function LessonStudioPage() {
-  const [lessons, setLessons] = useState<MyLesson[]>(load);
-  const [currentId, setCurrentId] = useState<string | null>(() => load()[0]?.id ?? null);
+export default function LessonStudioPage({
+  initialResource,
+  onClearInitialResource,
+}: {
+  initialResource?: Resource | null;
+  onClearInitialResource?: () => void;
+} = {}) {
+  const initialLessonRef = useRef<MyLesson | null>(
+    initialResource ? lessonFromResource(initialResource) : null
+  );
+
+  const [lessons, setLessons] = useState<MyLesson[]>(() => {
+    const stored = loadLessons();
+    if (initialLessonRef.current) {
+      return [initialLessonRef.current, ...stored];
+    }
+    return stored;
+  });
+  const [currentId, setCurrentId] = useState<string | null>(() => {
+    if (initialLessonRef.current) {
+      return initialLessonRef.current.id;
+    }
+    return loadLessons()[0]?.id ?? null;
+  });
+
+  const lastHandledResourceRef = useRef<Resource | null>(initialResource ?? null);
+
+  useEffect(() => {
+    if (!initialResource) return;
+    if (lastHandledResourceRef.current === initialResource) {
+      lastHandledResourceRef.current = null;
+      onClearInitialResource?.();
+      return;
+    }
+    const l = lessonFromResource(initialResource);
+    setLessons((all) => [l, ...all]);
+    setCurrentId(l.id);
+    onClearInitialResource?.();
+  }, [initialResource, onClearInitialResource]);
+
   const [message, setMessage] = useState("");
   const importRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => save(lessons), [lessons]);
+  useEffect(() => saveLessons(lessons), [lessons]);
 
   const current = lessons.find((l) => l.id === currentId) ?? null;
 
@@ -236,14 +209,7 @@ function Picker({ onPick }: { onPick: (l: MyLesson) => void }) {
   }, [open, q, subject, grade]);
 
   const start = (r: Resource) => {
-    const l = blankLesson();
-    l.title = r.title || "";
-    l.subject = r.subject || "";
-    l.grade_band = r.grade_band || "";
-    l.minutes = r.duration_minutes;
-    l.goal = r.learning_outcomes[0] || "";
-    l.baseTitle = r.title || "";
-    l.baseLink = r.link;
+    const l = lessonFromResource(r);
     onPick(l);
     setOpen(false);
   };

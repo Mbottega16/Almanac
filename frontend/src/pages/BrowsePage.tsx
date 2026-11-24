@@ -42,8 +42,10 @@ function loadViewMode(): ViewMode {
 
 export default function BrowsePage({
   initialFilters,
+  onAdapt,
 }: {
   initialFilters?: Filters;
+  onAdapt?: (resource: Resource) => void;
 }) {
   const [filters, setFilters] = useState<Filters>(() => ({
     ...EMPTY_FILTERS,
@@ -359,6 +361,7 @@ export default function BrowsePage({
                 onSelectStandard={handleSelectStandard}
                 isSaved={savedIds.has(r.id)}
                 onToggleSave={handleToggleSave}
+                onAdapt={onAdapt}
               />
             ))}
           </div>

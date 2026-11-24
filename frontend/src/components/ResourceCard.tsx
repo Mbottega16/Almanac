@@ -54,6 +54,7 @@ export interface ResourceCardProps {
   onSelectStandard?: (standard: string) => void;
   isSaved?: boolean;
   onToggleSave?: (id: number) => void;
+  onAdapt?: (resource: Resource) => void;
 }
 
 export default function ResourceCard({
@@ -63,6 +64,7 @@ export default function ResourceCard({
   onSelectStandard,
   isSaved: isSavedProp,
   onToggleSave,
+  onAdapt,
 }: ResourceCardProps) {
   const [visited, setVisited] = useState(!!resource.visited_at);
   const [expanded, setExpanded] = useState(false);
@@ -88,6 +90,12 @@ export default function ResourceCard({
       const res = toggleSavedResourceId(resource.id);
       setLocalSaved(res.saved);
     }
+  };
+
+  const handleAdapt = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    e.preventDefault();
+    onAdapt?.(resource);
   };
 
   const isOriginal = isAlmanacOriginal(resource.link);
@@ -274,16 +282,27 @@ export default function ResourceCard({
             )}
           </div>
         </div>
-        <button
-          type="button"
-          className={`bookmark-btn${saved ? " saved" : ""}`}
-          onClick={handleToggleBookmark}
-          aria-label={saved ? "Remove bookmark" : "Bookmark resource"}
-          aria-pressed={saved}
-          title={saved ? "Remove bookmark" : "Bookmark resource"}
-        >
-          {saved ? "★" : "☆"}
-        </button>
+        <div className="entry-card-actions">
+          <button
+            type="button"
+            className="adapt-btn"
+            onClick={handleAdapt}
+            aria-label="Adapt in Studio"
+            title="Adapt this lesson in Lesson Studio"
+          >
+            Adapt in Studio
+          </button>
+          <button
+            type="button"
+            className={`bookmark-btn${saved ? " saved" : ""}`}
+            onClick={handleToggleBookmark}
+            aria-label={saved ? "Remove bookmark" : "Bookmark resource"}
+            aria-pressed={saved}
+            title={saved ? "Remove bookmark" : "Bookmark resource"}
+          >
+            {saved ? "★" : "☆"}
+          </button>
+        </div>
       </div>
 
       <div className="entry-card-body">
@@ -343,6 +362,15 @@ export default function ResourceCard({
               </p>
             )}
             <div className="entry-detail-actions">
+              <button
+                type="button"
+                className="adapt-btn-detail"
+                onClick={handleAdapt}
+                aria-label="Adapt in Studio"
+                title="Adapt this lesson in Lesson Studio"
+              >
+                Adapt in Studio
+              </button>
               <button
                 type="button"
                 className={`bookmark-toggle-detail${saved ? " saved" : ""}`}

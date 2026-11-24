@@ -202,6 +202,14 @@ html[data-contrast="high"] .display-toggles button.active {
   font-weight: 700;
 }
 
+html.high-contrast .adapt-btn:hover,
+html.high-contrast .adapt-btn-detail:hover,
+html[data-contrast="high"] .adapt-btn:hover,
+html[data-contrast="high"] .adapt-btn-detail:hover {
+  background: #000000 !important;
+  color: #ffffff !important;
+}
+
 html.high-contrast .quick-filter-tabs .quick-tab,
 html.high-contrast .category-groups button,
 html.high-contrast .cost-toggle button,
@@ -983,6 +991,33 @@ html[data-contrast="high"] .export-dropdown-item:focus-visible {
   font-size: 0.88rem;
 }
 
+.entry-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-shrink: 0;
+}
+
+.adapt-btn {
+  background: none;
+  border: 1px solid #8884;
+  border-radius: 6px;
+  cursor: pointer;
+  padding: 0.25rem 0.5rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--accent, #4a90e2);
+  transition: all 0.15s ease;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+}
+
+.adapt-btn:hover {
+  border-color: var(--accent, #4a90e2);
+  background: #4a90e214;
+}
+
 .bookmark-btn {
   background: none;
   border: 1px solid #8884;
@@ -1015,6 +1050,29 @@ html[data-contrast="high"] .export-dropdown-item:focus-visible {
   display: flex;
   align-items: center;
   gap: 0.5rem;
+}
+
+.adapt-btn-detail {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border: 1px solid var(--accent, #4a90e2);
+  background: none;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 0.3rem 0.75rem;
+  cursor: pointer;
+  color: var(--accent, #4a90e2);
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+
+.adapt-btn-detail:hover {
+  border-color: var(--accent, #4a90e2);
+  color: #fff;
+  background: var(--accent, #4a90e2);
 }
 
 .bookmark-toggle-detail {
@@ -2181,6 +2239,9 @@ button,input,select { font:inherit; }
   /* Hide interactive card actions and ephemeral badges */
   .bookmark-btn,
   .bookmark-toggle-detail,
+  .adapt-btn,
+  .adapt-btn-detail,
+  .entry-card-actions,
   .entry-more,
   .entry-card-accent,
   .visited-badge,

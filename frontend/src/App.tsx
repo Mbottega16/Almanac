@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-import { ApiError, fetchAuthStatus, isAlmanacOriginal, markVisited, randomResource, searchResources } from "./api/client";
+import { ApiError, Resource, fetchAuthStatus, isAlmanacOriginal, markVisited, randomResource, searchResources } from "./api/client";
 import { EMPTY_FILTERS, Filters } from "./api/filters";
 import LoginGate from "./components/LoginGate";
 import {
@@ -33,6 +33,13 @@ export default function App() {
   const [browseFilters, setBrowseFilters] = useState<Filters>(EMPTY_FILTERS);
   const [browseKey, setBrowseKey] = useState(0);
   const [display, setDisplay] = useState<DisplaySettings>(loadDisplaySettings);
+  const [studioResource, setStudioResource] = useState<Resource | null>(null);
+
+  const handleAdapt = (resource: Resource) => {
+    setStudioResource(resource);
+    setTab("studio");
+    setDiscovering(false);
+  };
 
   // Apply corresponding classes to document.documentElement and persist to localStorage
   useEffect(() => {
@@ -221,9 +228,15 @@ export default function App() {
         <BrowsePage
           key={browseKey}
           initialFilters={browseFilters}
+          onAdapt={handleAdapt}
         />
       )}
-      {tab === "studio" && <LessonStudioPage />}
+      {tab === "studio" && (
+        <LessonStudioPage
+          initialResource={studioResource}
+          onClearInitialResource={() => setStudioResource(null)}
+        />
+      )}
       {tab === "capture" && <CapturePage />}
       {tab === "stats" && <StatsPage onSelectFilter={handleSelectFilter} />}
     </div>
