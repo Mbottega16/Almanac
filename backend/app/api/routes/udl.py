@@ -24,9 +24,33 @@ def udl_coverage(
     age: int | None = None,
     db: Session = Depends(get_db),
 ):
-    """For the current theme search, how many matching resources support each
-    UDL principle (Engagement / Representation / Action & Expression) and each
-    format. A thin principle is a gap the teacher still needs to fill."""
+    """Calculate Universal Design for Learning (UDL) coverage for filtered resources.
+
+    Evaluates matching teaching resources against the three core UDL principles
+    (Multiple Means of Engagement, Representation, and Action & Expression) and
+    resource formats under the specified search criteria. Highlights curriculum
+    blind spots so educators can identify missing modalities when assembling lessons.
+
+    Query Parameters:
+        q (str | None): Search query for theme, topic, or keyword matching.
+        subject (str | None): Academic subject filter (e.g., "Math", "Science").
+        grade_band (str | None): Target grade band (e.g., "K-2", "3-5", "6-8", "9-12").
+        tag (str | None): Descriptive tag filter.
+        audience (str | None): Target audience ("students" for lessons, "educators" for PD).
+        cost (str | None): Cost filter ("free", "freemium", "paid").
+        scope (str | None): Plan scope ("lesson", "unit", "course", "curriculum").
+        resource_type (str | None): Resource format/type (e.g., "video", "worksheet", "simulation").
+        granularity (str | None): Resource granularity ("specific" resource vs "collection").
+        standard (str | None): Standard code prefix (e.g., "CCSS.MATH.6", "NGSS.MS-LS1").
+        age (int | None): Target learner age in years.
+
+    Response:
+        UdlCoverageOut: Coverage analytics summary:
+            - total (int): Total number of matching resources.
+            - principles (dict[str, int]): Resource count supporting each UDL principle.
+            - formats (dict[str, int]): Resource count broken down by format type.
+            - thinnest_principle (str | None): Name of the principle with lowest coverage.
+    """
     clean_q = sanitize_query(q) if q else None
     return resource_service.udl_coverage(
         db,
@@ -46,7 +70,24 @@ def udl_coverage(
 
 @router.get("/stats")
 def library_stats(db: Session = Depends(get_db)):
-    """Library-wide coverage + blind-spot map: totals by subject / cost /
-    scope / link status, the subject x UDL-principle matrix, and the
-    thinnest cells. Powers the Stats page."""
+    """Retrieve catalog-wide coverage statistics and UDL distribution matrix.
+
+    Aggregates library-wide totals grouped by academic subject, cost model,
+    curricular scope, and link verification status. Generates the full subject-by-UDL
+    principle coverage matrix and highlights the thinnest subject/principle cells to
+    guide collection growth and curation. Powers the Stats dashboard.
+
+    Query Parameters:
+        None.
+
+    Response:
+        dict: High-level analytics payload:
+            - total (int): Overall resource count in the catalog.
+            - by_subject (dict[str, int]): Totals grouped by academic subject.
+            - by_cost (dict[str, int]): Totals grouped by cost tier ("free", "freemium", "paid").
+            - by_scope (dict[str, int]): Totals grouped by plan scope ("lesson", "unit", etc.).
+            - by_link_status (dict[str, int]): Totals grouped by link verification status.
+            - matrix (dict[str, dict[str, int]]): Two-dimensional subject x UDL principle count grid.
+            - thinnest_cells (list[dict]): Under-represented subject/principle combinations.
+    """
     return resource_service.library_stats(db)
