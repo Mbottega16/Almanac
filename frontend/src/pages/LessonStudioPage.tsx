@@ -12,6 +12,7 @@ import {
   searchResources,
 } from "../api/client";
 import { UDL_OPTIONS } from "../udlOptions";
+import "../styles/LessonStudioPage.css";
 
 import {
   Companion,
@@ -34,6 +35,7 @@ function toText(l: MyLesson): string {
   if (facts) lines.push(facts);
   if (l.baseLink) lines.push(`Based on: ${l.baseTitle || l.baseLink} (${l.baseLink})`);
   if (l.goal) lines.push("", `**Goal:** ${l.goal}`);
+  if (l.materials) lines.push("", `**Materials:** ${l.materials}`);
   for (const p of UDL_PRINCIPLES) {
     lines.push("", `## ${UDL_LABELS[p]}`);
     for (const o of UDL_OPTIONS[p]) if (l.tweaks[p].includes(o.key)) lines.push(`- ${o.label}`);
@@ -135,12 +137,12 @@ export default function LessonStudioPage({
 
   return (
     <div className="studio">
-      <aside className="studio-side">
+      <aside className="studio-side studio-drawer no-print">
         <button className="studio-primary" onClick={() => add(blankLesson())}>
           + New lesson
         </button>
         <Picker onPick={add} />
-        <ul className="studio-list">
+        <ul className="studio-list tab-switcher">
           {lessons.map((l) => (
             <li key={l.id}>
               <button className={l.id === currentId ? "active" : ""} onClick={() => setCurrentId(l.id)}>
@@ -275,7 +277,7 @@ function Editor({ lesson, onChange, onDelete }: { lesson: MyLesson; onChange: (p
 
   return (
     <div className="studio-editor">
-      <div className="studio-bar">
+      <div className="studio-bar no-print">
         <div className="studio-cover" aria-label="UDL coverage">
           {UDL_PRINCIPLES.map((p) => (
             <span key={p} className={`udl-pill udl-${p}${covered.includes(p) ? "" : " absent"}`}>
@@ -284,39 +286,114 @@ function Editor({ lesson, onChange, onDelete }: { lesson: MyLesson; onChange: (p
             </span>
           ))}
         </div>
-        <div className="studio-actions">
+        <div className="studio-actions editor-toolbar no-print">
           <button onClick={copy}>{copied ? "Copied" : "Copy as text"}</button>
           <button onClick={() => download(`${lesson.title || "lesson"}.md`, toText(lesson), "text/markdown")}>Download .md</button>
           <button onClick={() => download(`${lesson.title || "lesson"}.json`, JSON.stringify(lesson, null, 2), "application/json")}>Export</button>
+          <button
+            type="button"
+            className="studio-export-print no-print"
+            onClick={() => window.print()}
+            title="Print lesson plan or export to PDF"
+          >
+            Export to Print
+          </button>
           <button className="danger" onClick={onDelete}>Delete</button>
         </div>
       </div>
 
-      <div className="studio-basics">
-        <label className="wide">
+      {/* Clean Document Header formatted for print in black text on white background */}
+      <div className="studio-print-header lesson-header-section print-only">
+        <h1 className="lesson-title">{lesson.title || "Untitled lesson"}</h1>
+        <div className="lesson-meta-row lesson-facts">
+          {lesson.subject && (
+            <span className="lesson-subject">
+              <strong>Subject:</strong> {lesson.subject}
+            </span>
+          )}
+          {lesson.grade_band && (
+            <span className="lesson-grade-band grade-band">
+              <strong>Grade:</strong> {lesson.grade_band}
+            </span>
+          )}
+          {lesson.minutes && (
+            <span className="lesson-duration">
+              <strong>Duration:</strong> {lesson.minutes} min
+            </span>
+          )}
+        </div>
+        {lesson.goal && (
+          <div className="lesson-goal">
+            <strong>Goal:</strong> {lesson.goal}
+          </div>
+        )}
+        {lesson.materials && (
+          <div className="materials-list lesson-materials">
+            <strong>Materials:</strong> {lesson.materials}
+          </div>
+        )}
+        {lesson.baseLink && (
+          <div className="lesson-source">
+            Based on: {lesson.baseTitle || lesson.baseLink}
+          </div>
+        )}
+      </div>
+
+      <div className="studio-basics screen-only">
+        <label className="wide lesson-title-field">
           Lesson title
-          <input value={lesson.title} onChange={(e) => onChange({ title: e.target.value })} placeholder="e.g. Fractions on a number line" />
+          <input
+            className="lesson-title-input"
+            value={lesson.title}
+            onChange={(e) => onChange({ title: e.target.value })}
+            placeholder="e.g. Fractions on a number line"
+          />
         </label>
-        <label>
+        <label className="lesson-subject-field">
           Subject
-          <input value={lesson.subject} onChange={(e) => onChange({ subject: e.target.value })} />
+          <input
+            className="lesson-subject-input"
+            value={lesson.subject}
+            onChange={(e) => onChange({ subject: e.target.value })}
+          />
         </label>
-        <label>
+        <label className="lesson-grade-field">
           Grade
-          <input value={lesson.grade_band} onChange={(e) => onChange({ grade_band: e.target.value })} placeholder="e.g. 3-5" />
+          <input
+            className="lesson-grade-input"
+            value={lesson.grade_band}
+            onChange={(e) => onChange({ grade_band: e.target.value })}
+            placeholder="e.g. 3-5"
+          />
         </label>
-        <label>
+        <label className="lesson-duration-field">
           Minutes
           <input
+            className="lesson-duration-input"
             type="number"
             min={0}
             value={lesson.minutes ?? ""}
             onChange={(e) => onChange({ minutes: e.target.value === "" ? null : Math.max(0, Number(e.target.value)) })}
           />
         </label>
-        <label className="wide">
+        <label className="wide lesson-materials-field">
+          Materials
+          <input
+            className="lesson-materials-input"
+            value={lesson.materials ?? ""}
+            onChange={(e) => onChange({ materials: e.target.value })}
+            placeholder="e.g. Graph paper, colored markers, fraction strips"
+          />
+        </label>
+        <label className="wide lesson-goal-field">
           Learning goal
-          <textarea rows={2} value={lesson.goal} onChange={(e) => onChange({ goal: e.target.value })} placeholder="Students will be able to…" />
+          <textarea
+            className="lesson-goal-input"
+            rows={2}
+            value={lesson.goal}
+            onChange={(e) => onChange({ goal: e.target.value })}
+            placeholder="Students will be able to…"
+          />
         </label>
         {lesson.baseLink && (
           <p className="studio-base wide">
@@ -329,9 +406,12 @@ function Editor({ lesson, onChange, onDelete }: { lesson: MyLesson; onChange: (p
         )}
       </div>
 
-      {UDL_PRINCIPLES.map((p) => (
-        <PrincipleCard key={p} principle={p} lesson={lesson} onToggle={(k) => toggle(p, k)} onChange={onChange} />
-      ))}
+      <div className="lesson-timeline timeline-section studio-timeline">
+        <h2 className="timeline-header print-only">Lesson Timeline & UDL Plan</h2>
+        {UDL_PRINCIPLES.map((p) => (
+          <PrincipleCard key={p} principle={p} lesson={lesson} onToggle={(k) => toggle(p, k)} onChange={onChange} />
+        ))}
+      </div>
     </div>
   );
 }
@@ -417,9 +497,10 @@ function PrincipleCard({
   };
 
   return (
-    <section className={`studio-card studio-${principle}`}>
+    <section className={`studio-card studio-${principle} step-card`}>
       <div className="studio-card-header">
         <h3>{UDL_LABELS[principle]}</h3>
+        <span className="step-card-badge print-only">UDL Principle</span>
         <div className="studio-card-search">
           <input
             type="text"
@@ -454,7 +535,7 @@ function PrincipleCard({
           ) : null}
         </div>
       </div>
-      <ul className="studio-options">
+      <ul className="studio-options screen-only">
         {UDL_OPTIONS[principle].map((o) => (
           <li key={o.key}>
             <label>
@@ -467,7 +548,25 @@ function PrincipleCard({
           </li>
         ))}
       </ul>
-      <label className="studio-notes">
+      <div className="print-only">
+        {lesson.tweaks[principle].length > 0 ? (
+          <ul className="step-options-print studio-options-print">
+            {UDL_OPTIONS[principle]
+              .filter((o) => lesson.tweaks[principle].includes(o.key))
+              .map((o) => (
+                <li key={o.key}>
+                  <strong>{o.label}</strong>
+                  <small>{o.hint}</small>
+                </li>
+              ))}
+          </ul>
+        ) : (
+          <p className="step-notes-print studio-notes-print">
+            <em>No specific {UDL_LABELS[principle]} moves selected.</em>
+          </p>
+        )}
+      </div>
+      <label className="studio-notes screen-only">
         How I will do this
         <textarea
           rows={3}
@@ -476,25 +575,47 @@ function PrincipleCard({
           placeholder="Your own notes for this class"
         />
       </label>
+      {lesson.notes[principle]?.trim() ? (
+        <div className="step-notes-print studio-notes-print print-only">
+          <strong>How I will do this ({UDL_LABELS[principle]}):</strong>
+          <p>{lesson.notes[principle]}</p>
+        </div>
+      ) : null}
       {mine.length > 0 && (
-        <ul className="studio-companions">
-          {mine.map((c) => (
-            <li key={c.id}>
-              {isAlmanacOriginal(c.link) ? (
-                <span className="studio-companion-title">{c.title} <span className="almanac-original-badge">Almanac Original</span></span>
-              ) : (
-                <a href={c.link} target="_blank" rel="noreferrer">{c.title}</a>
-              )}
-              <button onClick={() => onChange({ companions: lesson.companions.filter((x) => x.id !== c.id) })} aria-label={`Remove ${c.title}`}>✕</button>
-            </li>
-          ))}
-        </ul>
+        <>
+          <ul className="studio-companions screen-only">
+            {mine.map((c) => (
+              <li key={c.id}>
+                {isAlmanacOriginal(c.link) ? (
+                  <span className="studio-companion-title">{c.title} <span className="almanac-original-badge">Almanac Original</span></span>
+                ) : (
+                  <a href={c.link} target="_blank" rel="noreferrer">{c.title}</a>
+                )}
+                <button onClick={() => onChange({ companions: lesson.companions.filter((x) => x.id !== c.id) })} aria-label={`Remove ${c.title}`}>✕</button>
+              </li>
+            ))}
+          </ul>
+          <div className="step-companions-print studio-companions-print print-only">
+            <h4>Companion Resources:</h4>
+            <ul>
+              {mine.map((c) => (
+                <li key={c.id}>
+                  <span className="step-companion-link">{c.title}</span>
+                  <span className="step-companion-url">({c.link})</span>
+                  {isAlmanacOriginal(c.link) && (
+                    <span className="step-original-tag">Almanac Original</span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </>
       )}
-      <button className="studio-find" onClick={find} disabled={busy}>
+      <button className="studio-find no-print" onClick={find} disabled={busy}>
         {busy ? "Searching…" : `Find ${UDL_LABELS[principle]} resources`}
       </button>
       {found && (
-        <ul className="studio-found">
+        <ul className="studio-found no-print">
           {found.length === 0 && <li className="studio-note">Nothing new found for this lesson.</li>}
           {found.map((r) => (
             <li key={r.id}>

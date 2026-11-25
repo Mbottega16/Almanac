@@ -28,6 +28,7 @@ export interface MyLesson {
   grade_band: string;
   minutes: number | null;
   goal: string;
+  materials?: string;
   baseTitle: string;
   baseLink: string;
   tweaks: Record<UdlPrinciple, string[]>;
@@ -44,6 +45,7 @@ export interface MinimalResource {
   subject?: string;
   grade_band?: string | null;
   duration_minutes?: number | null;
+  materials?: string | null;
   learning_outcomes?: string[];
 }
 
@@ -61,6 +63,7 @@ export function blankLesson(): MyLesson {
     grade_band: "",
     minutes: null,
     goal: "",
+    materials: "",
     baseTitle: "",
     baseLink: "",
     tweaks: emptyByPrinciple<string[]>(() => []),
@@ -76,6 +79,7 @@ export function lessonFromResource(r: MinimalResource): MyLesson {
   l.subject = r.subject || "";
   l.grade_band = r.grade_band || "";
   l.minutes = r.duration_minutes ?? null;
+  l.materials = r.materials || "";
   l.goal = (r.learning_outcomes && r.learning_outcomes[0]) || r.description || "";
   l.baseTitle = r.title || r.link;
   l.baseLink = r.link;
@@ -85,7 +89,13 @@ export function lessonFromResource(r: MinimalResource): MyLesson {
 // Older or imported data may miss a field; fill it so the editor never crashes.
 export function normalize(raw: Partial<MyLesson>): MyLesson {
   const base = blankLesson();
-  const out: MyLesson = { ...base, ...raw, tweaks: { ...base.tweaks }, notes: { ...base.notes } };
+  const out: MyLesson = {
+    ...base,
+    ...raw,
+    materials: typeof raw.materials === "string" ? raw.materials : "",
+    tweaks: { ...base.tweaks },
+    notes: { ...base.notes },
+  };
   for (const p of UDL_PRINCIPLES) {
     out.tweaks[p] = Array.isArray(raw.tweaks?.[p]) ? (raw.tweaks![p] as string[]) : [];
     out.notes[p] = typeof raw.notes?.[p] === "string" ? (raw.notes![p] as string) : "";

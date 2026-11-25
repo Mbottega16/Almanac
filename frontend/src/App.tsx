@@ -158,7 +158,7 @@ export default function App() {
         </div>
         <div className="hero-art" aria-hidden="true"><span className="orbit orbit-one"/><span className="orbit orbit-two"/><span className="orbit-core">✳</span><span className="orbit-label orbit-label-one">ENGAGE</span><span className="orbit-label orbit-label-two">EXPLORE</span><span className="orbit-label orbit-label-three">EXPRESS</span></div>
       </section>
-      <nav className="app-nav">
+      <nav className="app-nav studio-nav">
         <a
           href="#"
           onClick={(e) => {

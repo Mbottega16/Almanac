@@ -1,0 +1,383 @@
+/* Lesson Studio Print Stylesheet
+   Formats lesson plans for clean, crisp, multi-page printing and PDF export.
+   Hides interactive UI chrome, navigation, drawers, and editing widgets.
+   Formats title, subject, grade band, materials list, and timeline sections
+   in high-contrast black text on white background with avoided card page breaks. */
+
+/* Screen rules for print-only and screen-only elements */
+.print-only {
+  display: none !important;
+}
+
+.studio-export-print {
+  cursor: pointer;
+  border: 1px solid var(--line, #e2ded4);
+  background: var(--paper, #fbfaf7);
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-weight: 600;
+  color: var(--ink, #1f1f1d);
+}
+
+.studio-export-print:hover {
+  background: #e8ece4;
+}
+
+/* Dedicated @media print stylesheet for Lesson Studio */
+@media print {
+  @page {
+    margin: 1.5cm;
+    size: auto;
+  }
+
+  /* Reset global page styles for crisp black on white printing */
+  html,
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    font-size: 11pt !important;
+    line-height: 1.4 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .app-shell,
+  .almanac-shell {
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    background: #ffffff !important;
+  }
+
+  /* Hide navigation bar, sidebar drawers, tab switchers, and edit buttons */
+  .studio-nav,
+  .editor-toolbar,
+  .no-print,
+  .screen-only,
+  header,
+  nav,
+  .app-header,
+  .app-nav,
+  .welcome-hero,
+  .studio-side,
+  .studio-drawer,
+  .sidebar-drawer,
+  .tab-switcher,
+  .studio-list,
+  .studio-io,
+  .studio-picker,
+  .studio-actions,
+  .studio-card-search,
+  .studio-find,
+  .studio-query-clear,
+  .studio-note,
+  .display-toggles,
+  .studio-empty,
+  footer,
+  .app-footer {
+    display: none !important;
+  }
+
+  /* Reveal print-only document sections */
+  .print-only {
+    display: block !important;
+  }
+
+  /* Layout container: expand to full printable width without grid sidebar */
+  .studio {
+    display: block !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    grid-template-columns: 1fr !important;
+  }
+
+  .studio-main,
+  .studio-editor {
+    display: block !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  /* Lesson Header & Metadata in clean black text on white background */
+  .studio-print-header,
+  .lesson-header-section {
+    display: block !important;
+    margin-bottom: 1.5rem !important;
+    padding-bottom: 1rem !important;
+    border-bottom: 2px solid #000000 !important;
+  }
+
+  .lesson-title {
+    font-size: 20pt !important;
+    font-weight: 700 !important;
+    color: #000000 !important;
+    background: #ffffff !important;
+    margin: 0 0 0.5rem 0 !important;
+    line-height: 1.2 !important;
+    font-family: Georgia, "Times New Roman", serif !important;
+  }
+
+  .lesson-meta-row,
+  .lesson-facts {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 0.75rem !important;
+    align-items: center !important;
+    margin: 0.5rem 0 !important;
+    font-size: 10.5pt !important;
+    color: #000000 !important;
+  }
+
+  .lesson-subject,
+  .lesson-grade-band,
+  .grade-band,
+  .lesson-duration {
+    display: inline-block !important;
+    color: #000000 !important;
+    background: #ffffff !important;
+    font-weight: 500 !important;
+  }
+
+  .lesson-subject strong,
+  .lesson-grade-band strong,
+  .grade-band strong,
+  .lesson-duration strong,
+  .lesson-materials strong,
+  .materials-list strong {
+    color: #000000 !important;
+    font-weight: 700 !important;
+  }
+
+  .lesson-goal {
+    margin: 0.75rem 0 !important;
+    font-size: 11pt !important;
+    color: #000000 !important;
+    background: #ffffff !important;
+    line-height: 1.45 !important;
+  }
+
+  /* Materials List Section */
+  .materials-list,
+  .lesson-materials {
+    display: block !important;
+    margin: 0.75rem 0 !important;
+    padding: 0.6rem 0.8rem !important;
+    border: 1px solid #333333 !important;
+    border-radius: 6px !important;
+    background: #fbfbfb !important;
+    color: #000000 !important;
+    font-size: 10.5pt !important;
+    line-height: 1.4 !important;
+  }
+
+  .materials-list p,
+  .lesson-materials p {
+    margin: 0 !important;
+    color: #000000 !important;
+  }
+
+  .lesson-source {
+    margin: 0.5rem 0 !important;
+    font-size: 9.5pt !important;
+    color: #333333 !important;
+    font-style: italic !important;
+  }
+
+  /* Lesson Timeline and Steps Section */
+  .lesson-timeline,
+  .timeline-section,
+  .studio-timeline {
+    display: block !important;
+    width: 100% !important;
+    margin-top: 1rem !important;
+    color: #000000 !important;
+    background: #ffffff !important;
+  }
+
+  .timeline-header {
+    font-size: 14pt !important;
+    font-weight: 700 !important;
+    color: #000000 !important;
+    margin: 0 0 1rem 0 !important;
+    padding-bottom: 0.3rem !important;
+    border-bottom: 1px solid #333333 !important;
+    font-family: Georgia, "Times New Roman", serif !important;
+  }
+
+  /* Individual Step Cards: high contrast border, avoid page break inside */
+  .step-card,
+  .studio-card {
+    display: block !important;
+    width: 100% !important;
+    margin: 0 0 1.25rem 0 !important;
+    padding: 1rem 1.25rem !important;
+    border: 1.5px solid #222222 !important;
+    border-left-width: 6px !important;
+    border-radius: 8px !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    box-shadow: none !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+
+  .step-card.studio-engagement {
+    border-left-color: #2b5c46 !important;
+  }
+
+  .step-card.studio-representation {
+    border-left-color: #3b5072 !important;
+  }
+
+  .step-card.studio-action_expression {
+    border-left-color: #7b4c2a !important;
+  }
+
+  .step-card-header {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: baseline !important;
+    margin-bottom: 0.75rem !important;
+    border-bottom: 1px solid #d8d8d8 !important;
+    padding-bottom: 0.4rem !important;
+  }
+
+  .step-card-header h3,
+  .step-card h3 {
+    margin: 0 !important;
+    font-size: 13pt !important;
+    font-weight: 700 !important;
+    color: #000000 !important;
+    font-family: Georgia, "Times New Roman", serif !important;
+  }
+
+  .step-card-badge {
+    font-size: 9pt !important;
+    font-weight: 600 !important;
+    text-transform: uppercase !important;
+    color: #333333 !important;
+    letter-spacing: 0.5px !important;
+  }
+
+  /* Step options formatted cleanly without form checkboxes */
+  .step-options-print,
+  .studio-options-print {
+    list-style: disc !important;
+    margin: 0.5rem 0 0.75rem 1.25rem !important;
+    padding: 0 !important;
+    color: #000000 !important;
+  }
+
+  .step-options-print li,
+  .studio-options-print li {
+    font-size: 10.5pt !important;
+    line-height: 1.4 !important;
+    margin-bottom: 0.3rem !important;
+    color: #000000 !important;
+  }
+
+  .step-options-print strong {
+    color: #000000 !important;
+    font-weight: 600 !important;
+  }
+
+  .step-options-print small {
+    display: block !important;
+    color: #444444 !important;
+    font-size: 9.5pt !important;
+  }
+
+  /* Teacher Implementation Notes */
+  .step-notes-print,
+  .studio-notes-print {
+    display: block !important;
+    margin: 0.75rem 0 !important;
+    padding: 0.5rem 0.75rem !important;
+    background: #f8f8f8 !important;
+    border-left: 3px solid #555555 !important;
+    border-radius: 4px !important;
+    color: #000000 !important;
+    font-size: 10.5pt !important;
+    line-height: 1.45 !important;
+  }
+
+  .step-notes-print strong,
+  .studio-notes-print strong {
+    display: block !important;
+    margin-bottom: 0.25rem !important;
+    font-size: 9.5pt !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.5px !important;
+    color: #333333 !important;
+  }
+
+  .step-notes-print p,
+  .studio-notes-print p {
+    margin: 0 !important;
+    color: #000000 !important;
+    white-space: pre-wrap !important;
+  }
+
+  /* Companion Resources list */
+  .step-companions-print,
+  .studio-companions-print {
+    margin-top: 0.6rem !important;
+    padding-top: 0.5rem !important;
+    border-top: 1px dashed #cccccc !important;
+  }
+
+  .step-companions-print h4 {
+    margin: 0 0 0.35rem 0 !important;
+    font-size: 9.5pt !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.5px !important;
+    color: #444444 !important;
+  }
+
+  .step-companions-print ul {
+    list-style: square !important;
+    margin: 0 0 0 1.25rem !important;
+    padding: 0 !important;
+  }
+
+  .step-companions-print li {
+    font-size: 10pt !important;
+    line-height: 1.35 !important;
+    margin-bottom: 0.25rem !important;
+    color: #000000 !important;
+  }
+
+  .step-companion-link {
+    color: #000000 !important;
+    text-decoration: underline !important;
+    font-weight: 600 !important;
+  }
+
+  .step-companion-url {
+    font-size: 8.5pt !important;
+    color: #333333 !important;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+    margin-left: 0.35rem !important;
+    word-break: break-all !important;
+  }
+
+  .step-original-tag {
+    font-size: 8pt !important;
+    font-weight: 600 !important;
+    border: 1px solid #555555 !important;
+    border-radius: 4px !important;
+    padding: 0.05rem 0.35rem !important;
+    margin-left: 0.4rem !important;
+    color: #000000 !important;
+    background: #ffffff !important;
+  }
+}

@@ -1,3 +1,5 @@
+@import "./styles/LessonStudioPage.css";
+
 /* --- OpenDyslexic web font integration with open license and swap display --- */
 @font-face {
   font-family: "OpenDyslexic";
@@ -2293,7 +2295,24 @@ button,input,select { font:inherit; }
   .app-header,
   .welcome-hero,
   .app-nav,
+  .studio-nav,
   .discover-head,
+
+  /* Hide Lesson Studio drawers, navigation, toolbar, buttons, and tab switchers */
+  .studio-side,
+  .studio-drawer,
+  .sidebar-drawer,
+  .tab-switcher,
+  .editor-toolbar,
+  .no-print,
+  .screen-only,
+  .studio-export-print,
+  .studio-primary,
+  .studio-io,
+  .studio-picker,
+  .studio-actions,
+  .studio-bar,
+  .studio-empty,
 
   /* Hide search inputs, filter controls, category tabs, and readouts */
   .audience-switch,
@@ -2630,5 +2649,294 @@ button,input,select { font:inherit; }
 
   .entry-card.view-large .outcomes {
     text-align: left !important;
+  }
+
+  /* --- Lesson Studio Dedicated Print Rules ----------------------------- */
+  .studio {
+    display: block !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    grid-template-columns: 1fr !important;
+  }
+
+  .studio-main,
+  .studio-editor {
+    display: block !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  .studio-print-header,
+  .lesson-header-section {
+    display: block !important;
+    margin-bottom: 1.5rem !important;
+    padding-bottom: 1rem !important;
+    border-bottom: 2px solid #000000 !important;
+  }
+
+  .lesson-title {
+    font-size: 20pt !important;
+    font-weight: 700 !important;
+    color: #000000 !important;
+    background: #ffffff !important;
+    margin: 0 0 0.5rem 0 !important;
+    line-height: 1.2 !important;
+    font-family: Georgia, "Times New Roman", serif !important;
+  }
+
+  .lesson-meta-row,
+  .lesson-facts {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 0.75rem !important;
+    align-items: center !important;
+    margin: 0.5rem 0 !important;
+    font-size: 10.5pt !important;
+    color: #000000 !important;
+  }
+
+  .lesson-subject,
+  .lesson-grade-band,
+  .grade-band,
+  .lesson-duration {
+    display: inline-block !important;
+    color: #000000 !important;
+    background: #ffffff !important;
+    font-weight: 500 !important;
+  }
+
+  .lesson-subject strong,
+  .lesson-grade-band strong,
+  .grade-band strong,
+  .lesson-duration strong,
+  .lesson-materials strong,
+  .materials-list strong {
+    color: #000000 !important;
+    font-weight: 700 !important;
+  }
+
+  .lesson-goal {
+    margin: 0.75rem 0 !important;
+    font-size: 11pt !important;
+    color: #000000 !important;
+    background: #ffffff !important;
+    line-height: 1.45 !important;
+  }
+
+  /* Materials List Section */
+  .materials-list,
+  .lesson-materials {
+    display: block !important;
+    margin: 0.75rem 0 !important;
+    padding: 0.6rem 0.8rem !important;
+    border: 1px solid #333333 !important;
+    border-radius: 6px !important;
+    background: #fbfbfb !important;
+    color: #000000 !important;
+    font-size: 10.5pt !important;
+    line-height: 1.4 !important;
+  }
+
+  .materials-list p,
+  .lesson-materials p {
+    margin: 0 !important;
+    color: #000000 !important;
+  }
+
+  .lesson-source {
+    margin: 0.5rem 0 !important;
+    font-size: 9.5pt !important;
+    color: #333333 !important;
+    font-style: italic !important;
+  }
+
+  /* Lesson Timeline and Steps Section */
+  .lesson-timeline,
+  .timeline-section,
+  .studio-timeline {
+    display: block !important;
+    width: 100% !important;
+    margin-top: 1rem !important;
+    color: #000000 !important;
+    background: #ffffff !important;
+  }
+
+  .timeline-header {
+    font-size: 14pt !important;
+    font-weight: 700 !important;
+    color: #000000 !important;
+    margin: 0 0 1rem 0 !important;
+    padding-bottom: 0.3rem !important;
+    border-bottom: 1px solid #333333 !important;
+    font-family: Georgia, "Times New Roman", serif !important;
+  }
+
+  /* Individual Step Cards: high contrast border, avoid page break inside */
+  .step-card,
+  .studio-card {
+    display: block !important;
+    width: 100% !important;
+    margin: 0 0 1.25rem 0 !important;
+    padding: 1rem 1.25rem !important;
+    border: 1.5px solid #222222 !important;
+    border-left-width: 6px !important;
+    border-radius: 8px !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    box-shadow: none !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+
+  .step-card.studio-engagement {
+    border-left-color: #2b5c46 !important;
+  }
+
+  .step-card.studio-representation {
+    border-left-color: #3b5072 !important;
+  }
+
+  .step-card.studio-action_expression {
+    border-left-color: #7b4c2a !important;
+  }
+
+  .step-card-header {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: baseline !important;
+    margin-bottom: 0.75rem !important;
+    border-bottom: 1px solid #d8d8d8 !important;
+    padding-bottom: 0.4rem !important;
+  }
+
+  .step-card-header h3,
+  .step-card h3 {
+    margin: 0 !important;
+    font-size: 13pt !important;
+    font-weight: 700 !important;
+    color: #000000 !important;
+    font-family: Georgia, "Times New Roman", serif !important;
+  }
+
+  .step-card-badge {
+    font-size: 9pt !important;
+    font-weight: 600 !important;
+    text-transform: uppercase !important;
+    color: #333333 !important;
+    letter-spacing: 0.5px !important;
+  }
+
+  .step-options-print,
+  .studio-options-print {
+    list-style: disc !important;
+    margin: 0.5rem 0 0.75rem 1.25rem !important;
+    padding: 0 !important;
+    color: #000000 !important;
+  }
+
+  .step-options-print li,
+  .studio-options-print li {
+    font-size: 10.5pt !important;
+    line-height: 1.4 !important;
+    margin-bottom: 0.3rem !important;
+    color: #000000 !important;
+  }
+
+  .step-options-print strong {
+    color: #000000 !important;
+    font-weight: 600 !important;
+  }
+
+  .step-options-print small {
+    display: block !important;
+    color: #444444 !important;
+    font-size: 9.5pt !important;
+  }
+
+  .step-notes-print,
+  .studio-notes-print {
+    display: block !important;
+    margin: 0.75rem 0 !important;
+    padding: 0.5rem 0.75rem !important;
+    background: #f8f8f8 !important;
+    border-left: 3px solid #555555 !important;
+    border-radius: 4px !important;
+    color: #000000 !important;
+    font-size: 10.5pt !important;
+    line-height: 1.45 !important;
+  }
+
+  .step-notes-print strong,
+  .studio-notes-print strong {
+    display: block !important;
+    margin-bottom: 0.25rem !important;
+    font-size: 9.5pt !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.5px !important;
+    color: #333333 !important;
+  }
+
+  .step-notes-print p,
+  .studio-notes-print p {
+    margin: 0 !important;
+    color: #000000 !important;
+    white-space: pre-wrap !important;
+  }
+
+  .step-companions-print,
+  .studio-companions-print {
+    margin-top: 0.6rem !important;
+    padding-top: 0.5rem !important;
+    border-top: 1px dashed #cccccc !important;
+  }
+
+  .step-companions-print h4 {
+    margin: 0 0 0.35rem 0 !important;
+    font-size: 9.5pt !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.5px !important;
+    color: #444444 !important;
+  }
+
+  .step-companions-print ul {
+    list-style: square !important;
+    margin: 0 0 0 1.25rem !important;
+    padding: 0 !important;
+  }
+
+  .step-companions-print li {
+    font-size: 10pt !important;
+    line-height: 1.35 !important;
+    margin-bottom: 0.25rem !important;
+    color: #000000 !important;
+  }
+
+  .step-companion-link {
+    color: #000000 !important;
+    text-decoration: underline !important;
+    font-weight: 600 !important;
+  }
+
+  .step-companion-url {
+    font-size: 8.5pt !important;
+    color: #333333 !important;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+    margin-left: 0.35rem !important;
+    word-break: break-all !important;
+  }
+
+  .step-original-tag {
+    font-size: 8pt !important;
+    font-weight: 600 !important;
+    border: 1px solid #555555 !important;
+    border-radius: 4px !important;
+    padding: 0.05rem 0.35rem !important;
+    margin-left: 0.4rem !important;
+    color: #000000 !important;
+    background: #ffffff !important;
   }
 }
