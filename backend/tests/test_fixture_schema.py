@@ -490,6 +490,9 @@ def get_fixture_directories() -> list[Path]:
         dirs.append(FIXTURES_DIR)
     if DATA_DIR.exists() and DATA_DIR.is_dir() and DATA_DIR not in dirs:
         dirs.append(DATA_DIR)
+    data_fixtures = DATA_DIR / "fixtures"
+    if data_fixtures.exists() and data_fixtures.is_dir() and data_fixtures not in dirs:
+        dirs.append(data_fixtures)
     return dirs
 
 

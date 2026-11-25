@@ -282,3 +282,48 @@ def test_existing_data_fixtures_in_backend_data_are_normalized():
             assert tags == sorted(list(set(tags))), (
                 f"[{jf.name}] Entry {idx} tags must be deduplicated and sorted alphabetically: {tags}"
             )
+
+
+def test_all_fixture_directories_have_normalized_tags():
+    """Verify all offline JSON resource fixtures in backend/data/ and backend/tests/fixtures/
+    (and backend/data/fixtures/) have uniform lowercase tags.
+
+    Asserts that:
+    - Every tag is lowercase kebab-case (no uppercase, no spaces, no underscores)
+    - Tags are deduplicated per entry
+    - Tags are sorted alphabetically
+    - Valid JSON syntax and structure
+    """
+    target_dirs = [
+        _BACKEND_DIR / "data",
+        _BACKEND_DIR / "data" / "fixtures",
+        _TESTS_DIR / "fixtures",
+    ]
+
+    checked_file_count = 0
+    for d in target_dirs:
+        if not d.exists() or not d.is_dir():
+            continue
+        for jf in sorted(d.glob("*.json")):
+            checked_file_count += 1
+            data = json.loads(jf.read_text(encoding="utf-8"))
+            entries = (
+                data
+                if isinstance(data, list)
+                else (data.get("resources", []) if isinstance(data, dict) else [data])
+            )
+            for idx, entry in enumerate(entries):
+                tags = entry.get("tags")
+                assert isinstance(tags, list), f"[{jf.name}] Entry {idx} tags must be a list"
+                for t in tags:
+                    assert isinstance(t, str), f"[{jf.name}] Entry {idx} tag must be string: {t!r}"
+                    assert t == t.lower(), f"[{jf.name}] Entry {idx} tag must be lowercase: {t!r}"
+                    assert " " not in t, f"[{jf.name}] Entry {idx} tag must not contain spaces: {t!r}"
+                    assert "_" not in t, f"[{jf.name}] Entry {idx} tag must not contain underscores: {t!r}"
+                    assert to_kebab_case(t) == t, f"[{jf.name}] Entry {idx} tag must be kebab-case: {t!r}"
+
+                assert tags == sorted(list(set(tags))), (
+                    f"[{jf.name}] Entry {idx} tags must be deduplicated and sorted alphabetically: {tags}"
+                )
+
+    assert checked_file_count >= 5, f"Expected at least 5 fixture files checked, found {checked_file_count}"

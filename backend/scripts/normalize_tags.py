@@ -209,6 +209,12 @@ def scan_and_normalize_fixtures(
         }
 
     json_files = sorted(target_dir.glob("*.json"))
+    fixtures_subdir = target_dir / "fixtures"
+    if fixtures_subdir.is_dir():
+        for jf in sorted(fixtures_subdir.glob("*.json")):
+            if jf not in json_files:
+                json_files.append(jf)
+
     summary: dict[str, Any] = {
         "target_dir": str(target_dir),
         "files_scanned": len(json_files),

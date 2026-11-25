@@ -198,6 +198,19 @@ function scanAndNormalizeFixtures(targetDir, inPlace = true) {
     .sort()
     .map((f) => path.join(resolvedDir, f));
 
+  const fixturesSubdir = path.join(resolvedDir, 'fixtures');
+  if (fs.existsSync(fixturesSubdir) && fs.statSync(fixturesSubdir).isDirectory()) {
+    const subEntries = fs.readdirSync(fixturesSubdir);
+    for (const f of subEntries.sort()) {
+      if (f.endsWith('.json')) {
+        const fullPath = path.join(fixturesSubdir, f);
+        if (!jsonFiles.includes(fullPath)) {
+          jsonFiles.push(fullPath);
+        }
+      }
+    }
+  }
+
   const summary = {
     targetDir: resolvedDir,
     filesScanned: jsonFiles.length,

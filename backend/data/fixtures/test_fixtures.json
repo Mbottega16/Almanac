@@ -1,0 +1,74 @@
+[
+  {
+    "id": 101,
+    "title": "Hands-On Math Manipulatives and Fractions Workshop",
+    "url": "https://example.org/math/manipulatives-fractions",
+    "subject": "Math",
+    "grade_band": "3-5",
+    "udl": [
+      "action_expression",
+      "representation"
+    ],
+    "tags": [
+      "fractions",
+      "hands-on",
+      "manipulatives",
+      "math"
+    ],
+    "format": "activity"
+  },
+  {
+    "id": 102,
+    "title": "Middle School STEM Design and Robotics Lab",
+    "url": "https://example.org/stem/robotics-lab",
+    "subject": "Science",
+    "grade_band": "6-8",
+    "udl": [
+      "action_expression",
+      "engagement"
+    ],
+    "tags": [
+      "engineering",
+      "hands-on",
+      "robotics",
+      "stem"
+    ],
+    "format": "lesson"
+  },
+  {
+    "id": 103,
+    "title": "Civil Rights Movement Oral History Project",
+    "url": "almanac-original://social-studies/civil-rights-history",
+    "subject": "Social Studies",
+    "grade_band": "6-8",
+    "udl": [
+      "action_expression",
+      "engagement",
+      "representation"
+    ],
+    "tags": [
+      "civil-rights",
+      "history",
+      "primary-sources"
+    ],
+    "format": "unit"
+  },
+  {
+    "id": 104,
+    "title": "Early Childhood Sensory Science and Color Mixing",
+    "url": "almanac-original://prek/sensory-colors",
+    "subject": "Science",
+    "grade_band": "PreK",
+    "udl": [
+      "engagement",
+      "representation"
+    ],
+    "tags": [
+      "early-childhood",
+      "hands-on",
+      "sensory",
+      "stem"
+    ],
+    "format": "activity"
+  }
+]
