@@ -1,3 +1,9 @@
+import os
+
+# Default to in-memory SQLite for test execution if no explicit DATABASE_URL is set.
+# This prevents OperationalErrors when tests are invoked from workspace root.
+os.environ.setdefault("DATABASE_URL", "sqlite:///:memory:")
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
