@@ -2,6 +2,7 @@
   {
     "id": 101,
     "title": "Hands-On Math Manipulatives and Fractions Workshop",
+    "description": "Elementary workshop using physical and virtual manipulatives to build conceptual understanding of fractions and equivalencies.",
     "url": "https://example.org/math/manipulatives-fractions",
     "subject": "Math",
     "grade_band": "3-5",
@@ -20,6 +21,7 @@
   {
     "id": 102,
     "title": "Middle School STEM Design and Robotics Lab",
+    "description": "Middle school engineering challenge introducing core robotics concepts, mechanical design, and simple autonomous programming.",
     "url": "https://example.org/stem/robotics-lab",
     "subject": "Science",
     "grade_band": "6-8",
@@ -38,6 +40,7 @@
   {
     "id": 103,
     "title": "Civil Rights Movement Oral History Project",
+    "description": "Primary-source oral history unit examining the American Civil Rights Movement through firsthand audio recordings and testimonies.",
     "url": "almanac-original://social-studies/civil-rights-history",
     "subject": "Social Studies",
     "grade_band": "6-8",
@@ -56,6 +59,7 @@
   {
     "id": 104,
     "title": "Early Childhood Sensory Science and Color Mixing",
+    "description": "Early childhood sensory exploration activity focusing on primary color blending, texture investigation, and fine motor skills.",
     "url": "almanac-original://prek/sensory-colors",
     "subject": "Science",
     "grade_band": "PreK",

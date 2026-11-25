@@ -2,6 +2,7 @@
   {
     "id": 1,
     "title": "Interactive Geometry and Fractions Lab",
+    "description": "Interactive virtual manipulatives and hands-on geometry lab exploring fractional parts, equal sharing, and 2D shapes.",
     "url": "https://example.edu/math/fractions-lab",
     "subject": "Math",
     "grade_band": "3-5",
@@ -21,6 +22,7 @@
   {
     "id": 2,
     "title": "Hands-On Chemistry and Slime Science Experiments",
+    "description": "Step-by-step chemistry lab guiding young learners through polymer creation, slime investigation, and scientific observation.",
     "url": "https://example.org/science/slime-experiments",
     "subject": "Science",
     "grade_band": "K-2",
@@ -39,6 +41,7 @@
   {
     "id": 3,
     "title": "Guided Reading and Leveled Texts Workshop",
+    "description": "Comprehensive early literacy curriculum providing differentiated leveled readers, phonics activities, and comprehension prompts.",
     "url": "https://example.org/ela/guided-reading",
     "subject": "English Language Arts",
     "grade_band": "K-2",
@@ -57,6 +60,7 @@
   {
     "id": 4,
     "title": "Wave Motion and Mechanics Interactive Simulation",
+    "description": "High school physics simulation exploring transverse and longitudinal wave motion, amplitude, frequency, and harmonic resonance.",
     "url": "https://example.edu/physics/wave-motion",
     "subject": "Science",
     "grade_band": "9-12",

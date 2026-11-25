@@ -1,18 +1,21 @@
 """Offline pytest validation suite for JSON resource fixtures.
 
 Validates all resource JSON fixture files in backend/tests/fixtures/ (and equivalent
-fixture directories such as backend/data/) against the Pydantic Resource schema.
+fixture directories such as backend/data/ and backend/data/fixtures/) against the
+Pydantic ResourceFixtureSchema.
 
 Enforces required fields:
-- id: integer or non-empty string identifier (positive int or non-empty trimmed string)
+- id: positive integer or non-empty string identifier
 - title: non-empty string title
 - url: valid URL string (http, https, almanac-original), alias 'link' supported
-- subject: non-empty string subject
-- grade_band: supported grade band or level specification
-- udl: universal design for learning alignment (non-empty list of principles, dict, or string)
+- tags: non-empty list of strings conforming to lowercase kebab-case casing
+- grade: supported grade band or level specification (aliases: grade_band, grade_levels, grade_level)
+- description: non-empty string description
 
+Validates URL format completely offline without making network requests.
+Ensures tag casing consistency (lowercase kebab-case).
 Provides informative diffs when required fields are missing or have invalid types.
-Runs completely offline without network or database access.
+Fails with clear assertions on malformed JSON or missing required fields.
 """
 
 from __future__ import annotations
@@ -20,9 +23,11 @@ from __future__ import annotations
 import json
 from pathlib import Path
 import re
+import socket
 import sys
 from typing import Any
 import urllib.parse
+import urllib.request
 
 from pydantic import (
     AliasChoices,
@@ -40,10 +45,24 @@ _BACKEND_DIR = _TESTS_DIR.parent
 if str(_BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(_BACKEND_DIR))
 
+try:
+    from scripts.normalize_tags import to_kebab_case
+except ImportError:
+    def to_kebab_case(tag: str) -> str:
+        if not isinstance(tag, str):
+            return ""
+        s = tag.strip()
+        if not s:
+            return ""
+        s = re.sub(r"([a-z])([A-Z])", r"\1-\2", s)
+        s = re.sub(r"([A-Z]+)([A-Z][a-z])", r"\1-\2", s)
+        s = re.sub(r"[^a-zA-Z0-9]+", "-", s)
+        return s.strip("-").lower()
+
 FIXTURES_DIR = _TESTS_DIR / "fixtures"
 DATA_DIR = _BACKEND_DIR / "data"
 
-REQUIRED_FIELDS = ("id", "title", "url", "subject", "grade_band", "udl")
+REQUIRED_FIELDS = ("id", "title", "url", "tags", "grade", "description")
 
 # Supported grade bands and levels
 SUPPORTED_GRADE_BANDS = {
@@ -83,6 +102,53 @@ HTTP_URL_REGEX = re.compile(
 # Almanac Originals regex: almanac-original://<path>
 ORIGINAL_URL_REGEX = re.compile(r"^almanac-original://[a-zA-Z0-9_\-\./]+$")
 
+# Tag regex: lowercase kebab-case (e.g. 'math', 'k-12-math', 'hands-on')
+TAG_KEBAB_REGEX = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+
+
+def validate_url_format(url: Any) -> str:
+    """Validate URL format offline without making network requests.
+
+    Supports schemes: 'http', 'https', 'almanac-original'.
+    Enforces valid host/netloc, no whitespace, and conforming pattern.
+    Raises ValueError with descriptive reason if invalid.
+    """
+    if url is None:
+        raise ValueError("Field 'url' cannot be null/None")
+    if not isinstance(url, str):
+        raise ValueError(f"Field 'url' must be a string, got {type(url).__name__}")
+    v_stripped = url.strip()
+    if not v_stripped:
+        raise ValueError("Field 'url' cannot be empty or whitespace")
+
+    parsed = urllib.parse.urlparse(v_stripped)
+    if parsed.scheme == "almanac-original":
+        if not ORIGINAL_URL_REGEX.match(v_stripped):
+            raise ValueError(
+                f"Invalid almanac-original URL format: '{v_stripped}'. "
+                "Must be 'almanac-original://<path>'."
+            )
+    elif parsed.scheme in ("http", "https"):
+        if not parsed.netloc:
+            raise ValueError(f"URL missing host/netloc: '{v_stripped}'")
+        if " " in v_stripped:
+            raise ValueError(f"URL cannot contain whitespace: '{v_stripped}'")
+        if not HTTP_URL_REGEX.match(v_stripped):
+            raise ValueError(f"Malformed HTTP/HTTPS URL pattern: '{v_stripped}'")
+    else:
+        raise ValueError(
+            f"Unsupported URL scheme '{parsed.scheme}' in '{v_stripped}'. "
+            "Must be 'https://', 'http://', or 'almanac-original://'."
+        )
+    return v_stripped
+
+
+def validate_tag_casing(tag: str) -> bool:
+    """Check whether a single tag conforms to consistent lowercase kebab-case."""
+    if not isinstance(tag, str) or not tag:
+        return False
+    return bool(TAG_KEBAB_REGEX.match(tag))
+
 
 class ResourceFixtureSchema(BaseModel):
     """Pydantic model schema for validating offline resource fixture entries.
@@ -90,10 +156,10 @@ class ResourceFixtureSchema(BaseModel):
     Required fields:
     - id: positive integer or non-empty string identifier
     - title: non-empty string title
-    - url: normalized URL conforming to http/https/almanac-original schemes
-    - subject: non-empty string subject
-    - grade_band: supported grade band or level specification
-    - udl: UDL principle alignment (list of strings, dict, or string)
+    - url: normalized URL conforming to http/https/almanac-original schemes (alias: link)
+    - tags: non-empty list of strings conforming to lowercase kebab-case casing
+    - grade: supported grade band or level specification (aliases: grade_band, grade_levels, grade_level)
+    - description: non-empty string description
     """
 
     model_config = ConfigDict(populate_by_name=True, extra="allow")
@@ -101,15 +167,17 @@ class ResourceFixtureSchema(BaseModel):
     id: int | str
     title: str
     url: str = Field(..., validation_alias=AliasChoices("url", "link"))
-    subject: str
-    grade_band: str | list[str] = Field(
+    tags: list[str]
+    grade: str | list[str] = Field(
         ...,
         validation_alias=AliasChoices(
-            "grade_band", "grade_levels", "grade_level", "grade"
+            "grade", "grade_band", "grade_levels", "grade_level"
         ),
     )
-    udl: list[str] | dict[str, Any] | str = Field(
-        ...,
+    description: str
+    subject: str | None = None
+    udl: list[str] | dict[str, Any] | str | None = Field(
+        default=None,
         validation_alias=AliasChoices("udl", "udl_principles"),
     )
 
@@ -146,40 +214,82 @@ class ResourceFixtureSchema(BaseModel):
     @field_validator("url", mode="before")
     @classmethod
     def validate_url(cls, v: Any) -> str:
+        return validate_url_format(v)
+
+    @field_validator("tags", mode="before")
+    @classmethod
+    def validate_tags(cls, v: Any) -> list[str]:
         if v is None:
-            raise ValueError("Field 'url' cannot be null/None")
+            raise ValueError("Field 'tags' cannot be null/None")
+        if not isinstance(v, list):
+            raise ValueError(f"Field 'tags' must be a list of strings, got {type(v).__name__}")
+        if len(v) == 0:
+            raise ValueError("Field 'tags' list cannot be empty; at least one tag is required")
+
+        for i, item in enumerate(v):
+            if not isinstance(item, str):
+                raise ValueError(
+                    f"Field 'tags' item at index {i} must be a string, got {type(item).__name__} ({item!r})"
+                )
+            item_stripped = item.strip()
+            if not item_stripped:
+                raise ValueError(f"Field 'tags' item at index {i} cannot be empty or whitespace")
+
+            # Validate tag casing consistency: must be lowercase kebab-case
+            if not TAG_KEBAB_REGEX.match(item_stripped):
+                suggested = to_kebab_case(item_stripped)
+                raise ValueError(
+                    f"Field 'tags' item at index {i} has inconsistent casing '{item}'; "
+                    f"expected lowercase kebab-case '{suggested}'"
+                )
+        return v
+
+    @field_validator("grade", mode="before")
+    @classmethod
+    def validate_grade(cls, v: Any) -> str | list[str]:
+        if v is None:
+            raise ValueError("Field 'grade' cannot be null/None")
+        if isinstance(v, list):
+            if not v:
+                raise ValueError("Field 'grade' list cannot be empty")
+            for item in v:
+                if not isinstance(item, str) or not item.strip():
+                    raise ValueError(
+                        f"Field 'grade' list item must be a non-empty string, got {item!r}"
+                    )
+                if item.strip() not in SUPPORTED_GRADE_BANDS:
+                    raise ValueError(
+                        f"Field 'grade' item '{item}' not in supported grade bands"
+                    )
+            return v
         if not isinstance(v, str):
-            raise ValueError(f"Field 'url' must be a string, got {type(v).__name__}")
+            raise ValueError(f"Field 'grade' must be a string or list of strings, got {type(v).__name__}")
         v_stripped = v.strip()
         if not v_stripped:
-            raise ValueError("Field 'url' cannot be empty or whitespace")
-
-        parsed = urllib.parse.urlparse(v_stripped)
-        if parsed.scheme == "almanac-original":
-            if not ORIGINAL_URL_REGEX.match(v_stripped):
-                raise ValueError(
-                    f"Invalid almanac-original URL format: '{v_stripped}'. "
-                    "Must be 'almanac-original://<path>'."
-                )
-        elif parsed.scheme in ("http", "https"):
-            if not parsed.netloc:
-                raise ValueError(f"URL missing host/netloc: '{v_stripped}'")
-            if " " in v_stripped:
-                raise ValueError(f"URL cannot contain whitespace: '{v_stripped}'")
-            if not HTTP_URL_REGEX.match(v_stripped):
-                raise ValueError(f"Malformed HTTP/HTTPS URL pattern: '{v_stripped}'")
-        else:
+            raise ValueError("Field 'grade' cannot be empty or whitespace")
+        if v_stripped not in SUPPORTED_GRADE_BANDS:
             raise ValueError(
-                f"Unsupported URL scheme '{parsed.scheme}' in '{v_stripped}'. "
-                "Must be 'https://', 'http://', or 'almanac-original://'."
+                f"Field 'grade' '{v_stripped}' not in supported grade bands"
             )
+        return v_stripped
+
+    @field_validator("description", mode="before")
+    @classmethod
+    def validate_description(cls, v: Any) -> str:
+        if v is None:
+            raise ValueError("Field 'description' cannot be null/None")
+        if not isinstance(v, str):
+            raise ValueError(f"Field 'description' must be a string, got {type(v).__name__}")
+        v_stripped = v.strip()
+        if not v_stripped:
+            raise ValueError("Field 'description' cannot be empty or whitespace")
         return v_stripped
 
     @field_validator("subject", mode="before")
     @classmethod
-    def validate_subject(cls, v: Any) -> str:
+    def validate_subject(cls, v: Any) -> str | None:
         if v is None:
-            raise ValueError("Field 'subject' cannot be null/None")
+            return None
         if not isinstance(v, str):
             raise ValueError(f"Field 'subject' must be a string, got {type(v).__name__}")
         v_stripped = v.strip()
@@ -187,40 +297,11 @@ class ResourceFixtureSchema(BaseModel):
             raise ValueError("Field 'subject' cannot be empty or whitespace")
         return v_stripped
 
-    @field_validator("grade_band", mode="before")
-    @classmethod
-    def validate_grade_band(cls, v: Any) -> str | list[str]:
-        if v is None:
-            raise ValueError("Field 'grade_band' cannot be null/None")
-        if isinstance(v, list):
-            if not v:
-                raise ValueError("Field 'grade_band' list cannot be empty")
-            for item in v:
-                if not isinstance(item, str) or not item.strip():
-                    raise ValueError(
-                        f"Field 'grade_band' list item must be a non-empty string, got {item!r}"
-                    )
-                if item.strip() not in SUPPORTED_GRADE_BANDS:
-                    raise ValueError(
-                        f"Field 'grade_band' item '{item}' not in supported grade bands"
-                    )
-            return v
-        if not isinstance(v, str):
-            raise ValueError(f"Field 'grade_band' must be a string or list of strings, got {type(v).__name__}")
-        v_stripped = v.strip()
-        if not v_stripped:
-            raise ValueError("Field 'grade_band' cannot be empty or whitespace")
-        if v_stripped not in SUPPORTED_GRADE_BANDS:
-            raise ValueError(
-                f"Field 'grade_band' '{v_stripped}' not in supported grade bands"
-            )
-        return v_stripped
-
     @field_validator("udl", mode="before")
     @classmethod
-    def validate_udl(cls, v: Any) -> list[str] | dict[str, Any] | str:
+    def validate_udl(cls, v: Any) -> list[str] | dict[str, Any] | str | None:
         if v is None:
-            raise ValueError("Field 'udl' cannot be null/None")
+            return None
         if isinstance(v, bool):
             raise ValueError("Field 'udl' cannot be a boolean")
         if isinstance(v, list):
@@ -270,8 +351,8 @@ def generate_fixture_diff(
     canonical_keys = set(entry.keys())
     if "link" in entry:
         canonical_keys.add("url")
-    if any(k in entry for k in ("grade_levels", "grade_level", "grade")):
-        canonical_keys.add("grade_band")
+    if any(k in entry for k in ("grade", "grade_band", "grade_levels", "grade_level")):
+        canonical_keys.add("grade")
     if "udl_principles" in entry:
         canonical_keys.add("udl")
 
@@ -295,7 +376,6 @@ def generate_fixture_diff(
     # Present fields inspection
     diff_lines.append("  Present field values & types:")
     for rf in required_fields:
-        # Check canonical or alias
         val = None
         has_val = False
         if rf in entry:
@@ -304,15 +384,12 @@ def generate_fixture_diff(
         elif rf == "url" and "link" in entry:
             val = entry["link"]
             has_val = True
-        elif rf == "grade_band":
-            for alias in ("grade_levels", "grade_level", "grade"):
+        elif rf == "grade":
+            for alias in ("grade", "grade_band", "grade_levels", "grade_level"):
                 if alias in entry:
                     val = entry[alias]
                     has_val = True
                     break
-        elif rf == "udl" and "udl_principles" in entry:
-            val = entry["udl_principles"]
-            has_val = True
 
         if has_val:
             type_name = type(val).__name__
@@ -349,12 +426,9 @@ def validate_fixture_entry(
         if req == "url":
             if "url" not in entry and "link" not in entry:
                 missing_fields.append("url")
-        elif req == "grade_band":
-            if not any(k in entry for k in ("grade_band", "grade_levels", "grade_level", "grade")):
-                missing_fields.append("grade_band")
-        elif req == "udl":
-            if "udl" not in entry and "udl_principles" not in entry:
-                missing_fields.append("udl")
+        elif req == "grade":
+            if not any(k in entry for k in ("grade", "grade_band", "grade_levels", "grade_level")):
+                missing_fields.append("grade")
         elif req not in entry:
             missing_fields.append(req)
 
@@ -536,7 +610,8 @@ def test_resource_fixtures_in_tests_fixtures_directory():
     Asserts that:
     - The backend/tests/fixtures/ directory exists
     - At least one JSON fixture file is present
-    - 100% of fixture entries conform to the Resource schema (id, title, url, subject, grade_band, udl)
+    - 100% of fixture entries conform to the ResourceFixtureSchema
+      (id, title, url, tags, grade, description)
     """
     assert FIXTURES_DIR.exists(), f"Fixtures directory does not exist: {FIXTURES_DIR}"
     json_files = sorted(FIXTURES_DIR.glob("*.json"))
@@ -564,14 +639,18 @@ def test_resource_fixtures_in_tests_fixtures_directory():
 
 
 def test_resource_fixtures_in_backend_data_directory():
-    """Validate all JSON resource fixture files in backend/data/ (equivalent fixture directory).
+    """Validate all JSON resource fixture files in backend/data/ and backend/data/fixtures/.
 
-    Asserts that 100% of fixture entries in backend/data/ conform to the Resource schema.
+    Asserts that 100% of fixture entries in backend/data/ conform to the ResourceFixtureSchema.
     """
     if not DATA_DIR.exists():
         pytest.skip(f"Backend data directory does not exist: {DATA_DIR}")
 
     json_files = sorted(DATA_DIR.glob("*.json"))
+    data_fixtures = DATA_DIR / "fixtures"
+    if data_fixtures.exists():
+        json_files.extend(sorted(data_fixtures.glob("*.json")))
+
     if not json_files:
         pytest.skip(f"No JSON fixture files found in {DATA_DIR}")
 
@@ -597,7 +676,7 @@ def test_resource_fixtures_in_backend_data_directory():
 def test_all_discovered_fixture_files_conform_to_schema():
     """Validate all JSON fixture files found across all registered fixture directories.
 
-    Asserts 100% of discovered fixtures conform to the Resource schema without network/DB.
+    Asserts 100% of discovered fixtures conform to the ResourceFixtureSchema without network/DB.
     """
     all_files = find_all_fixture_files()
     assert len(all_files) > 0, "No fixture files discovered across fixture directories"
@@ -619,38 +698,43 @@ def test_valid_mock_resource_entries():
             "id": 1,
             "title": "Introduction to Fractions and Ratios",
             "url": "https://example.com/math/fractions",
-            "subject": "Math",
-            "grade_band": "3-5",
-            "udl": ["representation", "action_expression"],
             "tags": ["math", "fractions", "grade-3"],
+            "grade": "3-5",
+            "description": "Interactive virtual manipulatives and hands-on geometry lab.",
+            "subject": "Math",
+            "udl": ["representation", "action_expression"],
             "format": "interactive",
         },
         {
             "id": "res-solar-system",
             "title": "Solar System 3D Planetary Simulation",
             "url": "https://example.org/science/space",
-            "subject": "Science",
-            "grade_band": "6-8",
-            "udl": ["engagement", "representation"],
             "tags": ["astronomy", "space"],
+            "grade": "6-8",
+            "description": "3D planetary model simulation exploring orbits and scale.",
+            "subject": "Science",
+            "udl": ["engagement", "representation"],
             "format": "simulation",
         },
         {
             "id": 105,
             "title": "Civil Rights Movement Primary Sources",
             "url": "almanac-original://social-studies/civil-rights",
-            "subject": "Social Studies",
-            "grade_band": "9-12",
-            "udl": "multiple_means_of_representation",
             "tags": ["history", "civil-rights"],
+            "grade": "9-12",
+            "description": "Primary-source oral history unit examining the American Civil Rights Movement.",
+            "subject": "Social Studies",
+            "udl": "multiple_means_of_representation",
             "format": "lesson",
         },
         {
             "id": "prek-colors-01",
             "title": "Early Color Recognition Activity",
             "url": "almanac-original://prek/color-recognition",
+            "tags": ["colors", "early-childhood"],
+            "grade": "PreK",
+            "description": "Sensory exploration and color recognition lesson for early learners.",
             "subject": "Art",
-            "grade_band": "PreK",
             "udl": {"principles": ["engagement", "action_expression"]},
         },
     ]
@@ -658,12 +742,11 @@ def test_valid_mock_resource_entries():
     for idx, entry in enumerate(valid_entries):
         errors = validate_fixture_entry(entry, index=idx)
         assert not errors, f"Conforming entry failed validation: {errors}"
-        # Assert via assertion helper
         assert_valid_fixture_entry(entry, index=idx)
-        # Assert via Pydantic model
         schema_model = ResourceFixtureSchema(**entry)
         assert schema_model.id == entry["id"]
-        assert schema_model.subject == entry["subject"]
+        assert schema_model.title == entry["title"]
+        assert schema_model.description == entry["description"]
 
 
 def test_missing_required_fields_produces_informative_diff():
@@ -672,9 +755,9 @@ def test_missing_required_fields_produces_informative_diff():
         "id": 1,
         "title": "Valid Resource Title",
         "url": "https://example.com/resource",
-        "subject": "Math",
-        "grade_band": "3-5",
-        "udl": ["representation"],
+        "tags": ["math", "fractions"],
+        "grade": "3-5",
+        "description": "A clear, descriptive summary of the educational resource.",
     }
 
     # Verify each required field generates an informative diff when omitted
@@ -708,9 +791,9 @@ def test_invalid_id_type_produces_informative_diff():
     base = {
         "title": "Title",
         "url": "https://example.com/res",
-        "subject": "Science",
-        "grade_band": "K-2",
-        "udl": ["engagement"],
+        "tags": ["tag-one"],
+        "grade": "K-2",
+        "description": "Resource description.",
     }
 
     invalid_ids = [None, "", "   ", 0, -5, 3.14, True, False, [1, 2], {"id": 1}]
@@ -730,9 +813,9 @@ def test_invalid_title_produces_informative_diff():
     base = {
         "id": 1,
         "url": "https://example.com/res",
-        "subject": "Science",
-        "grade_band": "K-2",
-        "udl": ["engagement"],
+        "tags": ["tag-one"],
+        "grade": "K-2",
+        "description": "Resource description.",
     }
 
     invalid_titles = [None, "", "   ", 123, 4.56, ["title"], {"name": "title"}]
@@ -747,14 +830,36 @@ def test_invalid_title_produces_informative_diff():
         assert "Informative Diff:" in str(exc_info.value)
 
 
+def test_invalid_description_produces_informative_diff():
+    """Assert validation fails with informative diff when description is non-string or empty."""
+    base = {
+        "id": 1,
+        "title": "Title",
+        "url": "https://example.com/res",
+        "tags": ["tag-one"],
+        "grade": "K-2",
+    }
+
+    invalid_descriptions = [None, "", "   ", 123, 4.56, ["description"], {"text": "description"}]
+    for bad_desc in invalid_descriptions:
+        malformed = dict(base, description=bad_desc)
+        errors = validate_fixture_entry(malformed)
+        assert any("description" in e.lower() for e in errors), f"Expected description error for {bad_desc!r}"
+
+        with pytest.raises(AssertionError) as exc_info:
+            assert_valid_fixture_entry(malformed)
+        assert "description" in str(exc_info.value).lower()
+        assert "Informative Diff:" in str(exc_info.value)
+
+
 def test_invalid_url_pattern_and_types_produce_informative_diff():
     """Assert validation fails with informative diff when URL is malformed or invalid type."""
     base = {
         "id": 1,
         "title": "Resource Title",
-        "subject": "Math",
-        "grade_band": "6-8",
-        "udl": ["representation"],
+        "tags": ["tag-one"],
+        "grade": "6-8",
+        "description": "Resource description.",
     }
 
     invalid_urls = [
@@ -781,26 +886,124 @@ def test_invalid_url_pattern_and_types_produce_informative_diff():
         assert "Informative Diff:" in str(exc_info.value)
 
 
-def test_invalid_subject_produces_informative_diff():
-    """Assert validation fails with informative diff when subject is empty or invalid type."""
+def test_valid_url_formats_offline():
+    """Verify various valid URL formats pass offline URL validation without network requests."""
+    valid_urls = [
+        "https://example.com/math/fractions-lab",
+        "http://example.org/science/chemistry",
+        "https://sub.domain.example.edu:8080/path/to/resource?query=1&lang=en#section",
+        "almanac-original://social-studies/civil-rights-history",
+        "almanac-original://prek/sensory-colors",
+    ]
+    for u in valid_urls:
+        validated = validate_url_format(u)
+        assert validated == u
+
+
+def test_offline_url_validation_no_network_requests(monkeypatch):
+    """Verify that URL format validation executes completely offline and never initiates network calls."""
+    # Monkeypatch socket to raise an exception if any network connection is attempted
+    def _fail_on_network(*args, **kwargs):
+        raise AssertionError("Network connection attempted during offline validation!")
+
+    monkeypatch.setattr(socket, "socket", _fail_on_network)
+    monkeypatch.setattr(socket, "create_connection", _fail_on_network)
+    monkeypatch.setattr(socket, "getaddrinfo", _fail_on_network)
+
+    entry = {
+        "id": 100,
+        "title": "Offline Resource",
+        "url": "https://example.edu/offline/lesson",
+        "tags": ["offline", "unit-test"],
+        "grade": "3-5",
+        "description": "Resource verified without network requests.",
+    }
+    # Must succeed without triggering any network calls
+    errors = validate_fixture_entry(entry)
+    assert not errors
+    assert_valid_fixture_entry(entry)
+
+
+def test_invalid_tags_type_and_empty_list():
+    """Assert validation fails with informative diff when tags is not a non-empty list of strings."""
     base = {
         "id": 1,
         "title": "Title",
         "url": "https://example.com/res",
-        "grade_band": "3-5",
-        "udl": ["representation"],
+        "grade": "3-5",
+        "description": "Resource description.",
     }
 
-    invalid_subjects = [None, "", "   ", 999, ["Math"], {"subject": "Math"}]
-    for bad_subj in invalid_subjects:
-        malformed = dict(base, subject=bad_subj)
+    invalid_tags = [
+        None,
+        "",
+        "tag",
+        [],  # Empty list
+        123,
+        [123],  # Non-string item
+        [""],  # Empty string item
+        ["   "],  # Whitespace item
+        [None],  # Null item
+    ]
+    for bad_tags in invalid_tags:
+        malformed = dict(base, tags=bad_tags)
         errors = validate_fixture_entry(malformed)
-        assert any("subject" in e.lower() for e in errors), f"Expected subject error for {bad_subj!r}"
+        assert any("tags" in e.lower() for e in errors), f"Expected tags error for {bad_tags!r}"
 
         with pytest.raises(AssertionError) as exc_info:
             assert_valid_fixture_entry(malformed)
-        assert "subject" in str(exc_info.value).lower()
+        assert "tags" in str(exc_info.value).lower()
         assert "Informative Diff:" in str(exc_info.value)
+
+
+def test_tag_casing_consistency():
+    """Assert validation enforces tag casing consistency (lowercase kebab-case)."""
+    base = {
+        "id": 1,
+        "title": "Title",
+        "url": "https://example.com/res",
+        "grade": "3-5",
+        "description": "Resource description.",
+    }
+
+    # Inconsistent tag casings that must be rejected
+    inconsistent_tag_sets = [
+        ["Math"],  # Uppercase letter
+        ["K-12 Math"],  # Mixed case with spaces
+        ["Science Experiments"],  # Capitalized with spaces
+        ["science_experiments"],  # Underscores instead of hyphens
+        ["CamelCaseTag"],  # CamelCase
+        ["UPPERCASE"],  # All uppercase
+        ["3D-Printing"],  # Uppercase letter
+        ["hands-on", "BadCasing"],  # One valid, one invalid
+    ]
+
+    for bad_tags in inconsistent_tag_sets:
+        malformed = dict(base, tags=bad_tags)
+        errors = validate_fixture_entry(malformed)
+        assert any("casing" in e.lower() or "tags" in e.lower() for e in errors), (
+            f"Expected tag casing error for {bad_tags!r}, got: {errors}"
+        )
+
+        with pytest.raises(AssertionError) as exc_info:
+            assert_valid_fixture_entry(malformed)
+        err_msg = str(exc_info.value)
+        assert "casing" in err_msg.lower()
+        assert "kebab-case" in err_msg.lower()
+
+    # Valid lowercase kebab-case tags that must pass
+    valid_tags_list = [
+        ["math"],
+        ["k-12-math"],
+        ["science-experiments"],
+        ["hands-on"],
+        ["fractions", "geometry", "visual-models"],
+        ["3d-printing"],
+    ]
+    for good_tags in valid_tags_list:
+        valid_entry = dict(base, tags=good_tags)
+        errors = validate_fixture_entry(valid_entry)
+        assert not errors, f"Expected valid tags {good_tags!r} to pass, got: {errors}"
 
 
 def test_invalid_grade_band_produces_informative_diff():
@@ -809,8 +1012,8 @@ def test_invalid_grade_band_produces_informative_diff():
         "id": 1,
         "title": "Title",
         "url": "https://example.com/res",
-        "subject": "Math",
-        "udl": ["representation"],
+        "tags": ["tag-one"],
+        "description": "Resource description.",
     }
 
     invalid_grades = [
@@ -824,49 +1027,13 @@ def test_invalid_grade_band_produces_informative_diff():
         ["Invalid Grade Band"],
     ]
     for bad_grade in invalid_grades:
-        malformed = dict(base, grade_band=bad_grade)
+        malformed = dict(base, grade=bad_grade)
         errors = validate_fixture_entry(malformed)
-        assert any("grade_band" in e.lower() or "grade" in e.lower() for e in errors), (
-            f"Expected grade_band error for {bad_grade!r}"
-        )
+        assert any("grade" in e.lower() for e in errors), f"Expected grade error for {bad_grade!r}"
 
         with pytest.raises(AssertionError) as exc_info:
             assert_valid_fixture_entry(malformed)
-        assert "grade_band" in str(exc_info.value).lower() or "grade" in str(exc_info.value).lower()
-        assert "Informative Diff:" in str(exc_info.value)
-
-
-def test_invalid_udl_types_and_values_produce_informative_diff():
-    """Assert validation fails with informative diff when UDL is empty or invalid type."""
-    base = {
-        "id": 1,
-        "title": "Title",
-        "url": "https://example.com/res",
-        "subject": "Science",
-        "grade_band": "9-12",
-    }
-
-    invalid_udls = [
-        None,
-        "",
-        "   ",
-        [],  # Empty list
-        {},  # Empty dict
-        123,  # Integer
-        3.14,  # Float
-        True,  # Boolean
-        ["valid-principle", ""],  # Empty string element
-        ["valid-principle", 123],  # Non-string element
-        [None],  # Null element
-    ]
-    for bad_udl in invalid_udls:
-        malformed = dict(base, udl=bad_udl)
-        errors = validate_fixture_entry(malformed)
-        assert any("udl" in e.lower() for e in errors), f"Expected udl error for {bad_udl!r}, got: {errors}"
-
-        with pytest.raises(AssertionError) as exc_info:
-            assert_valid_fixture_entry(malformed)
-        assert "udl" in str(exc_info.value).lower()
+        assert "grade" in str(exc_info.value).lower()
         assert "Informative Diff:" in str(exc_info.value)
 
 
@@ -893,17 +1060,17 @@ def test_fixture_file_loader_various_structures(tmp_path: Path):
                     "id": 101,
                     "title": "Hands-on Chemistry Lab",
                     "url": "https://example.edu/chem/lab",
-                    "subject": "Science",
-                    "grade_band": "9-12",
-                    "udl": ["action_expression"],
+                    "tags": ["chemistry", "lab", "hands-on"],
+                    "grade": "9-12",
+                    "description": "High school chemistry laboratory experiment.",
                 },
                 {
                     "id": "geo-quiz",
                     "title": "Interactive Geography Quiz",
                     "url": "https://example.org/geo/quiz",
-                    "subject": "Social Studies",
-                    "grade_band": "6-8",
-                    "udl": ["engagement", "representation"],
+                    "tags": ["geography", "quiz"],
+                    "grade": "6-8",
+                    "description": "Middle school interactive geography map quiz.",
                 },
             ]
         ),
@@ -922,9 +1089,9 @@ def test_fixture_file_loader_various_structures(tmp_path: Path):
                         "id": 202,
                         "title": "Poetry Workshop",
                         "url": "https://example.org/english/poetry",
-                        "subject": "English Language Arts",
-                        "grade_band": "3-5",
-                        "udl": ["representation"],
+                        "tags": ["english", "poetry"],
+                        "grade": "3-5",
+                        "description": "Elementary poetry writing and analysis workshop.",
                     }
                 ]
             }
@@ -952,7 +1119,9 @@ def test_fixture_file_loader_various_structures(tmp_path: Path):
         assert_valid_fixture_file(malformed_file)
     assert "Missing required field" in str(exc_info.value)
     assert "Informative Diffs:" in str(exc_info.value)
-    assert "[-] subject: <MISSING FROM FIXTURE>" in str(exc_info.value)
+    assert "[-] description: <MISSING FROM FIXTURE>" in str(exc_info.value)
+    assert "[-] tags: <MISSING FROM FIXTURE>" in str(exc_info.value)
+    assert "[-] grade: <MISSING FROM FIXTURE>" in str(exc_info.value)
 
 
 def test_fixture_file_syntax_and_missing_errors(tmp_path: Path):
@@ -987,10 +1156,10 @@ def test_diff_formatting_output_structure():
 
     assert "Schema Field Comparison:" in diff
     assert "Expected required fields:" in diff
-    assert "Missing required field(s) (-): grade_band, subject, udl" in diff
-    assert "[-] subject: <MISSING FROM FIXTURE>" in diff
-    assert "[-] grade_band: <MISSING FROM FIXTURE>" in diff
-    assert "[-] udl: <MISSING FROM FIXTURE>" in diff
+    assert "Missing required field(s) (-): description, grade, tags" in diff
+    assert "[-] description: <MISSING FROM FIXTURE>" in diff
+    assert "[-] grade: <MISSING FROM FIXTURE>" in diff
+    assert "[-] tags: <MISSING FROM FIXTURE>" in diff
     assert "[+] id: 10 (type: int)" in diff
     assert "[+] title: 'Fractions Lesson' (type: str)" in diff
     assert "[+] url: 'https://example.com/math' (type: str)" in diff
@@ -999,17 +1168,18 @@ def test_diff_formatting_output_structure():
 
 def test_pydantic_schema_direct_validation_and_alias_support():
     """Verify ResourceFixtureSchema model direct validation and alias resolution."""
-    # Using aliases: 'link' for 'url', 'grade_levels' for 'grade_band', 'udl_principles' for 'udl'
+    # Using aliases: 'link' for 'url', 'grade_band' for 'grade'
     aliased_data = {
         "id": "aliased-res-1",
         "title": "Aliased Fields Resource",
         "link": "https://example.org/resource",
-        "subject": "Music",
-        "grade_levels": "All",
-        "udl_principles": ["engagement"],
+        "tags": ["music", "instrumental"],
+        "grade_band": "All",
+        "description": "Music appreciation and instrumental exploration lesson.",
     }
     model = ResourceFixtureSchema(**aliased_data)
     assert model.id == "aliased-res-1"
     assert model.url == "https://example.org/resource"
-    assert model.grade_band == "All"
-    assert model.udl == ["engagement"]
+    assert model.grade == "All"
+    assert model.tags == ["music", "instrumental"]
+    assert model.description == "Music appreciation and instrumental exploration lesson."
