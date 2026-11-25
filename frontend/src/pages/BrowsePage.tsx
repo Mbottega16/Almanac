@@ -17,12 +17,54 @@ import { EMPTY_FILTERS, Filters, loadSavedSort, saveSort, switchAudience, toQuer
 import ExportDropdown from "../components/ExportDropdown";
 import ResourceCard from "../components/ResourceCard";
 import UdlCoverageStrip from "../components/UdlCoverageStrip";
-import { durationInBucket } from "../discovery";
+import { durationInBucket, SUGGESTION_CHIPS, type SuggestionChip } from "../discovery";
 import {
   loadSavedResourceIds,
   onBookmarksChange,
   toggleSavedResourceId,
 } from "../bookmarks";
+
+export { SUGGESTION_CHIPS, type SuggestionChip };
+
+export function EmptyState({
+  onClearFilters,
+  onApplyPreset,
+  suggestionChips = SUGGESTION_CHIPS,
+}: {
+  onClearFilters: () => void;
+  onApplyPreset: (preset: Partial<Filters>) => void;
+  suggestionChips?: SuggestionChip[];
+}) {
+  return (
+    <div className="empty-state" role="status">
+      <p className="empty-state-message">No resources found matching your active filters</p>
+      <div className="empty-state-actions">
+        <button
+          type="button"
+          className="clear-filters-btn"
+          onClick={onClearFilters}
+        >
+          Clear All Filters
+        </button>
+      </div>
+      <div className="empty-state-suggestions" role="group" aria-label="Suggested quick filters">
+        <span className="empty-state-suggestions-label">Try one of these quick filters:</span>
+        <div className="empty-state-chips">
+          {suggestionChips.map((chip) => (
+            <button
+              key={chip.label}
+              type="button"
+              className="suggestion-chip"
+              onClick={() => onApplyPreset(chip.preset)}
+            >
+              {chip.label}
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 type ViewMode = "grid" | "list" | "large";
 const VIEW_STORAGE_KEY = "almanac.viewMode";
@@ -266,6 +308,24 @@ export default function BrowsePage({
     setFilters((prev) => ({ ...prev, standard }));
   }, []);
 
+  const handleClearFilters = useCallback(() => {
+    setFilters((prev) => ({
+      ...EMPTY_FILTERS,
+      sort: prev.sort,
+      audience: prev.audience,
+    }));
+  }, []);
+
+  const handleApplyPreset = useCallback((preset: Partial<Filters>) => {
+    setFilters((prev) => ({
+      ...EMPTY_FILTERS,
+      sort: prev.sort,
+      ...preset,
+    }));
+  }, []);
+
+  const filteredResources = resources;
+
   return (
     <div>
       <div className="audience-switch" role="tablist" aria-label="What are you looking for">
@@ -330,13 +390,13 @@ export default function BrowsePage({
                 ? "Loading…"
                 : total === 0
                   ? "No results"
-                  : `Showing ${resources.length} of ${total} result${total === 1 ? "" : "s"}`}
+                  : `Showing ${filteredResources.length} of ${total} result${total === 1 ? "" : "s"}`}
             </p>
             <div className="results-actions">
               <ExportDropdown
-                resources={localPool ?? resources}
+                resources={localPool ?? filteredResources}
                 filters={filters}
-                disabled={loading || (localPool ?? resources).length === 0}
+                disabled={loading || (localPool ?? filteredResources).length === 0}
               />
               <div className="view-toggle" role="group" aria-label="View">
                 <button
@@ -367,7 +427,7 @@ export default function BrowsePage({
             </div>
           </div>
           <div className={`entries-grid view-${view}`}>
-            {resources.map((r) => (
+            {filteredResources.map((r) => (
               <ResourceCard
                 key={r.id}
                 resource={r}
@@ -383,22 +443,15 @@ export default function BrowsePage({
           {hasMore && (
             <div ref={sentinel} className="load-more">
               <button onClick={loadMore} disabled={loadingMore}>
-                {loadingMore ? "Loading…" : `Show more (${total - resources.length} left)`}
+                {loadingMore ? "Loading…" : `Show more (${total - filteredResources.length} left)`}
               </button>
             </div>
           )}
-          {!loading && resources.length === 0 && (
-            <p>
-              {filters.saved
-                ? savedIds.size === 0
-                  ? "You haven't saved any resources yet. Click the star on any card to bookmark it here."
-                  : "No saved resources match these filters."
-                : !lessonMode
-                  ? "No professional learning matches yet — try a broader topic."
-                  : filters.duration
-                    ? "Nothing that lists a running time matches all of that — try removing the time chip above, or broadening another filter."
-                    : "No resources match — try a broader theme or clear a filter."}
-            </p>
+          {!loading && filteredResources.length === 0 && (
+            <EmptyState
+              onClearFilters={handleClearFilters}
+              onApplyPreset={handleApplyPreset}
+            />
           )}
         </>
       )}

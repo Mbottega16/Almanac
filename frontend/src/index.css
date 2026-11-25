@@ -2170,6 +2170,84 @@ button,input,select { font:inherit; }
   opacity: 0.6;
 }
 
+/* --- Empty state: suggestions & reset ---------------------------------- */
+
+.empty-state {
+  margin: 2.5rem auto;
+  max-width: 620px;
+  text-align: center;
+  padding: 2.5rem 1.5rem;
+  background: #8881;
+  border: 1px dashed #8884;
+  border-radius: 12px;
+}
+
+.empty-state-message {
+  font-size: 1.15rem;
+  font-weight: 500;
+  margin: 0 0 1.25rem;
+  color: inherit;
+  opacity: 0.9;
+}
+
+.empty-state-actions {
+  margin-bottom: 1.5rem;
+}
+
+.clear-filters-btn {
+  background: var(--accent, #3b82f6);
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  padding: 0.55rem 1.25rem;
+  font-size: 0.92rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: opacity 0.15s ease, transform 0.1s ease;
+}
+
+.clear-filters-btn:hover {
+  opacity: 0.9;
+}
+
+.clear-filters-btn:active {
+  transform: translateY(1px);
+}
+
+.empty-state-suggestions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.empty-state-suggestions-label {
+  font-size: 0.85rem;
+  opacity: 0.75;
+}
+
+.empty-state-chips {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.suggestion-chip {
+  border: 1px solid var(--accent, #3b82f6);
+  color: var(--accent, #3b82f6);
+  background: #4a90e214;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  padding: 0.35rem 0.85rem;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.suggestion-chip:hover {
+  background: #4a90e22e;
+}
+
 /* --- Print Stylesheet for Resource Cards ------------------------------- */
 /* Formats resource cards for clean, crisp printing for teachers: hides
    interactive UI chrome (navigation bar, search inputs, pagination buttons,
@@ -2259,7 +2337,8 @@ button,input,select { font:inherit; }
   .app-footer,
   .login-gate,
   .discover-sentence,
-  .discover-paths {
+  .discover-paths,
+  .empty-state {
     display: none !important;
   }
 

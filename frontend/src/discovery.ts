@@ -15,7 +15,8 @@
 // - Door 2's "whole unit" maps to `scope`, not `resource_type`: scope is
 //   the plan-size axis ("how much of a plan is this?").
 
-import { Resource, searchResources } from "./api/client";
+import type { Resource } from "./api/client";
+import { searchResources } from "./api/client";
 import type { Filters } from "./api/filters";
 
 export type DurationBucket = "lt20" | "period" | "long";
@@ -143,6 +144,8 @@ export const CURATED_PATHS: CuratedPath[] = [
     patch: { scope: "curriculum" },
   },
 ];
+
+export { SUGGESTION_CHIPS, type SuggestionChip } from "./emptyStatePresets";
 
 /** Tally the duration buckets over everything a filter set matches — the
  *  honest counts the time door shows before the visitor picks one. */
