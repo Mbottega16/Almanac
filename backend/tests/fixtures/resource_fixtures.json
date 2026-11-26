@@ -6,6 +6,7 @@
     "url": "https://example.edu/math/fractions-lab",
     "subject": "Math",
     "grade_band": "3-5",
+    "level": "3-5",
     "udl": [
       "action_expression",
       "representation"
@@ -26,6 +27,7 @@
     "url": "https://example.org/science/slime-experiments",
     "subject": "Science",
     "grade_band": "K-2",
+    "level": "K-2",
     "udl": [
       "engagement",
       "representation"
@@ -45,6 +47,7 @@
     "url": "https://example.org/ela/guided-reading",
     "subject": "English Language Arts",
     "grade_band": "K-2",
+    "level": "K-2",
     "udl": [
       "action_expression",
       "representation"
@@ -64,6 +67,7 @@
     "url": "https://example.edu/physics/wave-motion",
     "subject": "Science",
     "grade_band": "9-12",
+    "level": "9-12",
     "udl": [
       "action_expression",
       "engagement"
@@ -83,6 +87,7 @@
     "url": "almanac-original://social-studies/civil-rights-history",
     "subject": "Social Studies",
     "grade_band": "6-8",
+    "level": "6-8",
     "udl": [
       "action_expression",
       "engagement",
@@ -102,6 +107,7 @@
     "url": "almanac-original://prek/sensory-colors",
     "subject": "Science",
     "grade_band": "PreK",
+    "level": "PreK",
     "udl": [
       "engagement",
       "representation"
