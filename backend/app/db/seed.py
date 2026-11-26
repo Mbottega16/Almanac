@@ -34,6 +34,8 @@ def _sqlite_path() -> pathlib.Path | None:
         return None
     # sqlite:///relative or sqlite:////absolute
     raw = url.split("sqlite:///", 1)[1]
+    if raw in (":memory:", ""):
+        return None
     return pathlib.Path(raw)
 
 

@@ -211,6 +211,10 @@ class CatalogResourceSchema(BaseModel):
             item_stripped = item.strip()
             if not item_stripped:
                 raise ValueError(f"Field 'tags' item at index {i} cannot be empty or whitespace")
+            if not TAG_KEBAB_REGEX.match(item_stripped):
+                raise ValueError(
+                    f"Field 'tags' item at index {i} '{item_stripped}' is not normalized lowercase kebab-case"
+                )
             cleaned_tags.append(item_stripped)
         return cleaned_tags
 
