@@ -1,3 +1,5 @@
+import { UDL_OPTIONS } from "./udlOptions";
+
 export const STORE_KEY = "almanac.studio";
 
 export type UdlPrinciple = "engagement" | "representation" | "action_expression";
@@ -29,6 +31,8 @@ export interface MyLesson {
   minutes: number | null;
   goal: string;
   materials?: string;
+  standards?: string;
+  standard_codes?: string[];
   baseTitle: string;
   baseLink: string;
   tweaks: Record<UdlPrinciple, string[]>;
@@ -49,6 +53,8 @@ export interface MinimalResource {
   learning_outcomes?: string[] | null;
   udl_principles?: (UdlPrinciple | string)[] | null;
   udl_rationale?: string | null;
+  standards?: string | null;
+  standard_codes?: string[] | null;
 }
 
 export const emptyByPrinciple = <T,>(make: () => T): Record<UdlPrinciple, T> => ({
@@ -66,6 +72,8 @@ export function blankLesson(): MyLesson {
     minutes: null,
     goal: "",
     materials: "",
+    standards: "",
+    standard_codes: [],
     baseTitle: "",
     baseLink: "",
     tweaks: emptyByPrinciple<string[]>(() => []),
@@ -151,6 +159,23 @@ export function lessonFromResource(r: MinimalResource): MyLesson {
   l.grade_band = r.grade_band || "";
   l.minutes = r.duration_minutes ?? null;
   l.materials = r.materials || "";
+  if (r.standards) {
+    l.standards = r.standards;
+  }
+  if (r.standard_codes && r.standard_codes.length > 0) {
+    l.standard_codes = [...r.standard_codes];
+  } else if (r.standards) {
+    const parsed = r.standards
+      .split(/[,;\n]+/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (parsed.length > 0) {
+      l.standard_codes = parsed;
+    }
+  }
+  if (!l.standards && l.standard_codes && l.standard_codes.length > 0) {
+    l.standards = l.standard_codes.join(", ");
+  }
   const outcomes = (r.learning_outcomes || [])
     .map((o) => (typeof o === "string" ? o.trim() : ""))
     .filter(Boolean);
@@ -168,6 +193,12 @@ export function normalize(raw: Partial<MyLesson>): MyLesson {
     ...base,
     ...raw,
     materials: typeof raw.materials === "string" ? raw.materials : "",
+    standards: typeof raw.standards === "string" ? raw.standards : "",
+    standard_codes: Array.isArray(raw.standard_codes)
+      ? raw.standard_codes.filter((s) => typeof s === "string")
+      : (typeof raw.standards === "string" && raw.standards.trim()
+          ? raw.standards.split(/[,;\n]+/).map((s) => s.trim()).filter(Boolean)
+          : []),
     tweaks: { ...base.tweaks },
     notes: { ...base.notes },
   };
@@ -177,6 +208,28 @@ export function normalize(raw: Partial<MyLesson>): MyLesson {
   }
   out.companions = Array.isArray(raw.companions) ? raw.companions : [];
   return out;
+}
+
+export function toMarkdown(l: MyLesson): string {
+  const lines = [`# ${l.title || "Untitled lesson"}`];
+  const facts = [l.subject, l.grade_band, l.minutes ? `${l.minutes} min` : ""].filter(Boolean).join(" · ");
+  if (facts) lines.push(facts);
+  if (l.baseLink) lines.push(`Based on: ${l.baseTitle || l.baseLink} (${l.baseLink})`);
+  const stdStr =
+    l.standards?.trim() ||
+    (l.standard_codes && l.standard_codes.length > 0 ? l.standard_codes.join(", ") : "");
+  if (stdStr) lines.push("", `**Standards:** ${stdStr}`);
+  if (l.goal) lines.push("", `**Goal:** ${l.goal}`);
+  if (l.materials) lines.push("", `**Materials:** ${l.materials}`);
+  for (const p of UDL_PRINCIPLES) {
+    lines.push("", `## ${UDL_LABELS[p]}`);
+    const options = UDL_OPTIONS[p] || [];
+    for (const o of options) if (l.tweaks?.[p]?.includes(o.key)) lines.push(`- ${o.label}`);
+    if (l.notes?.[p]?.trim()) lines.push("", l.notes[p].trim());
+    const extra = l.companions?.filter((c) => c.principle === p) || [];
+    if (extra.length) lines.push("", "Resources:", ...extra.map((c) => `- ${c.title} (${c.link})`));
+  }
+  return lines.join("\n");
 }
 
 export function loadLessons(storage?: Pick<Storage, "getItem">): MyLesson[] {

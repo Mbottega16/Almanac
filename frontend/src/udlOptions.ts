@@ -1,4 +1,4 @@
-import { UdlPrinciple } from "./api/client";
+import type { UdlPrinciple } from "./api/client";
 
 // A short menu of ways to widen a lesson, grouped by UDL principle. Each option is one
 // concrete move a teacher can make; they follow the CAST UDL guidelines in plain words.

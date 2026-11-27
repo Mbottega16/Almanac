@@ -8,6 +8,7 @@ import {
   normalize,
   normalizePrinciple,
   parseUdlRationale,
+  toMarkdown,
 } from "./lessonStudio.ts";
 import type { MinimalResource, MyLesson, UdlPrinciple } from "./lessonStudio.ts";
 
@@ -307,4 +308,233 @@ test("normalize preserves pre-populated notes and goal from imported lesson", ()
     "color-coded molecular diagrams"
   );
   assert.equal(normalized.baseLink, "https://example.org/import-test");
+});
+
+test("MinimalResource accepts standards string and standard_codes array", () => {
+  const resource: MinimalResource = {
+    link: "https://example.org/fractions-std",
+    title: "Fractions on a Number Line",
+    standards: "CCSS.MATH.CONTENT.3.NF.A.2",
+    standard_codes: ["CCSS.MATH.CONTENT.3.NF.A.2", "CCSS.MATH.CONTENT.3.NF.A.2.A"],
+  };
+
+  assert.equal(resource.standards, "CCSS.MATH.CONTENT.3.NF.A.2");
+  assert.deepEqual(resource.standard_codes, [
+    "CCSS.MATH.CONTENT.3.NF.A.2",
+    "CCSS.MATH.CONTENT.3.NF.A.2.A",
+  ]);
+});
+
+test("lessonFromResource populates standards and standard_codes from resource", () => {
+  const resource: MinimalResource = {
+    link: "https://example.org/fractions-std",
+    title: "Fractions on a Number Line",
+    subject: "Math",
+    grade_band: "3-5",
+    standards: "CCSS.MATH.CONTENT.3.NF.A.2",
+    standard_codes: ["CCSS.MATH.CONTENT.3.NF.A.2", "CCSS.MATH.CONTENT.3.NF.A.2.A"],
+  };
+
+  const lesson = lessonFromResource(resource);
+  assert.equal(lesson.standards, "CCSS.MATH.CONTENT.3.NF.A.2");
+  assert.deepEqual(lesson.standard_codes, [
+    "CCSS.MATH.CONTENT.3.NF.A.2",
+    "CCSS.MATH.CONTENT.3.NF.A.2.A",
+  ]);
+});
+
+test("lessonFromResource derives standard_codes when only standards string is given", () => {
+  const resource: MinimalResource = {
+    link: "https://example.org/science-ngss",
+    title: "Ecosystems and Food Webs",
+    standards: "MS-LS2-1, MS-LS2-3",
+  };
+
+  const lesson = lessonFromResource(resource);
+  assert.equal(lesson.standards, "MS-LS2-1, MS-LS2-3");
+  assert.deepEqual(lesson.standard_codes, ["MS-LS2-1", "MS-LS2-3"]);
+});
+
+test("lessonFromResource derives standards string when only standard_codes is given", () => {
+  const resource: MinimalResource = {
+    link: "https://example.org/ela-standards",
+    title: "Reading Comprehension",
+    standard_codes: ["CCSS.ELA-LITERACY.RI.4.1", "CCSS.ELA-LITERACY.RI.4.2"],
+  };
+
+  const lesson = lessonFromResource(resource);
+  assert.equal(
+    lesson.standards,
+    "CCSS.ELA-LITERACY.RI.4.1, CCSS.ELA-LITERACY.RI.4.2"
+  );
+  assert.deepEqual(lesson.standard_codes, [
+    "CCSS.ELA-LITERACY.RI.4.1",
+    "CCSS.ELA-LITERACY.RI.4.2",
+  ]);
+});
+
+test("blankLesson initializes empty standards and standard_codes array", () => {
+  const lesson = blankLesson();
+  assert.equal(lesson.standards, "");
+  assert.deepEqual(lesson.standard_codes, []);
+});
+
+test("normalize preserves standards and standard_codes", () => {
+  const lesson = normalize({
+    id: "l_test_norm",
+    title: "Geometry Proofs",
+    standards: "HSG-CO.C.9",
+    standard_codes: ["HSG-CO.C.9"],
+  });
+
+  assert.equal(lesson.standards, "HSG-CO.C.9");
+  assert.deepEqual(lesson.standard_codes, ["HSG-CO.C.9"]);
+});
+
+test("normalize safely defaults standards and standard_codes when missing", () => {
+  const lesson = normalize({
+    id: "l_test_missing",
+    title: "Art History",
+  });
+
+  assert.equal(lesson.standards, "");
+  assert.deepEqual(lesson.standard_codes, []);
+});
+
+test("toMarkdown includes **Standards:** when standards or standard_codes is present", () => {
+  const lesson: MyLesson = {
+    id: "l_md_1",
+    title: "Fractions on a Number Line",
+    subject: "Math",
+    grade_band: "3-5",
+    minutes: 45,
+    goal: "Represent fractions on a number line diagram.",
+    materials: "Fraction strips and number lines",
+    standards: "CCSS.MATH.CONTENT.3.NF.A.2",
+    standard_codes: ["CCSS.MATH.CONTENT.3.NF.A.2"],
+    baseTitle: "Visual Fractions",
+    baseLink: "https://example.org/visual-fractions",
+    tweaks: {
+      engagement: ["choice"],
+      representation: ["visual"],
+      action_expression: ["tools"],
+    },
+    notes: {
+      engagement: "Students select problem context",
+      representation: "Visual number lines",
+      action_expression: "Manipulative strips",
+    },
+    companions: [
+      {
+        id: 99,
+        title: "Fraction Strips Printable",
+        link: "https://example.org/strips",
+        principle: "representation",
+      },
+    ],
+    updated: new Date().toISOString(),
+  };
+
+  const md = toMarkdown(lesson);
+  assert.ok(
+    md.includes("**Standards:** CCSS.MATH.CONTENT.3.NF.A.2"),
+    "Markdown must include **Standards:** CCSS.MATH.CONTENT.3.NF.A.2"
+  );
+  assert.ok(md.includes("# Fractions on a Number Line"));
+  assert.ok(md.includes("Math · 3-5 · 45 min"));
+  assert.ok(md.includes("Based on: Visual Fractions (https://example.org/visual-fractions)"));
+  assert.ok(md.includes("**Goal:** Represent fractions on a number line diagram."));
+  assert.ok(md.includes("**Materials:** Fraction strips and number lines"));
+  assert.ok(md.includes("## Representation"));
+  assert.ok(md.includes("- Add visuals"));
+  assert.ok(md.includes("Visual number lines"));
+  assert.ok(md.includes("- Fraction Strips Printable (https://example.org/strips)"));
+});
+
+test("toMarkdown joins standard_codes when standards string is empty", () => {
+  const lesson: MyLesson = {
+    id: "l_md_codes",
+    title: "Matter and Interactions",
+    subject: "Science",
+    grade_band: "5",
+    minutes: 30,
+    goal: "Develop a model to describe that matter is made of particles.",
+    standards: "",
+    standard_codes: ["5-PS1-1", "5-PS1-2"],
+    baseTitle: "",
+    baseLink: "",
+    tweaks: { engagement: [], representation: [], action_expression: [] },
+    notes: { engagement: "", representation: "", action_expression: "" },
+    companions: [],
+    updated: new Date().toISOString(),
+  };
+
+  const md = toMarkdown(lesson);
+  assert.ok(
+    md.includes("**Standards:** 5-PS1-1, 5-PS1-2"),
+    "Markdown must format standard_codes as comma-separated under **Standards:**"
+  );
+});
+
+test("toMarkdown omits **Standards:** when neither standards nor standard_codes is present", () => {
+  const lesson: MyLesson = {
+    id: "l_md_no_std",
+    title: "Free Inquiry",
+    subject: "General",
+    grade_band: "All",
+    minutes: 20,
+    goal: "Explore personal interests.",
+    standards: "",
+    standard_codes: [],
+    baseTitle: "",
+    baseLink: "",
+    tweaks: { engagement: [], representation: [], action_expression: [] },
+    notes: { engagement: "", representation: "", action_expression: "" },
+    companions: [],
+    updated: new Date().toISOString(),
+  };
+
+  const md = toMarkdown(lesson);
+  assert.equal(
+    md.includes("**Standards:**"),
+    false,
+    "Markdown must not include **Standards:** when empty"
+  );
+});
+
+test("Creating a lesson from a resource retains standards tags in UI model and markdown export", () => {
+  const resource: MinimalResource = {
+    id: 42,
+    link: "https://example.org/ocean-ecosystems",
+    title: "Ocean Ecosystems",
+    description: "Marine biology unit for middle grades.",
+    subject: "Science",
+    grade_band: "6-8",
+    duration_minutes: 50,
+    materials: "Lab sheets, water samples",
+    standards: "MS-LS2-1, MS-LS2-2",
+    standard_codes: ["MS-LS2-1", "MS-LS2-2"],
+    learning_outcomes: ["Analyze resource availability effects on organisms"],
+    udl_principles: ["representation"],
+    udl_rationale: "representation: visual food web diagrams",
+  };
+
+  // 1. Create lesson from resource
+  const lesson = lessonFromResource(resource);
+
+  // 2. Retains standards tags in MyLesson model
+  assert.equal(lesson.standards, "MS-LS2-1, MS-LS2-2");
+  assert.deepEqual(lesson.standard_codes, ["MS-LS2-1", "MS-LS2-2"]);
+
+  // 3. Serialized markdown export contains **Standards:**
+  const md = toMarkdown(lesson);
+  assert.ok(
+    md.includes("**Standards:** MS-LS2-1, MS-LS2-2"),
+    "Markdown export must contain standards from original resource"
+  );
+  assert.ok(md.includes("# Ocean Ecosystems"));
+  assert.ok(md.includes("Science · 6-8 · 50 min"));
+  assert.ok(md.includes("**Goal:** Analyze resource availability effects on organisms"));
+  assert.ok(md.includes("## Representation"));
+  assert.ok(md.includes("visual food web diagrams"));
 });

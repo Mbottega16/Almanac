@@ -244,3 +244,29 @@ test("snapshot test: LessonStudioPage template and bindings produce complete pri
     "Must format step companion resources for clean print"
   );
 });
+
+test("Lesson Studio renders standard pills in basics and print sections", () => {
+  // Basics section renders standard pills
+  assert.ok(
+    studioPageSource.includes('className="wide lesson-standards materials standards"'),
+    "Basics section must bind lesson-standards and standards class"
+  );
+
+  // Print section renders standard pills
+  assert.ok(
+    studioPageSource.includes('className="materials standards lesson-standards"'),
+    "Print header must render lesson-standards"
+  );
+
+  // Standard pill element
+  assert.ok(
+    studioPageSource.includes('className="standard-pill badge-pill"'),
+    "Standards must be rendered using standard-pill and badge-pill classes"
+  );
+
+  // Standard label
+  assert.ok(
+    studioPageSource.includes('<strong>Standards:</strong>'),
+    "Standards section must include strong Standards label"
+  );
+});

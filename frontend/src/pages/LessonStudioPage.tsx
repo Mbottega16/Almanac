@@ -24,26 +24,25 @@ import {
   loadLessons,
   normalize,
   saveLessons,
+  toMarkdown,
 } from "../lessonStudio";
 
 export { lessonFromResource, PrincipleCard };
+export { toMarkdown };
 export type { MyLesson, Companion };
 
 function toText(l: MyLesson): string {
-  const lines = [`# ${l.title || "Untitled lesson"}`];
-  const facts = [l.subject, l.grade_band, l.minutes ? `${l.minutes} min` : ""].filter(Boolean).join(" · ");
-  if (facts) lines.push(facts);
-  if (l.baseLink) lines.push(`Based on: ${l.baseTitle || l.baseLink} (${l.baseLink})`);
-  if (l.goal) lines.push("", `**Goal:** ${l.goal}`);
-  if (l.materials) lines.push("", `**Materials:** ${l.materials}`);
-  for (const p of UDL_PRINCIPLES) {
-    lines.push("", `## ${UDL_LABELS[p]}`);
-    for (const o of UDL_OPTIONS[p]) if (l.tweaks[p].includes(o.key)) lines.push(`- ${o.label}`);
-    if (l.notes[p].trim()) lines.push("", l.notes[p].trim());
-    const extra = l.companions.filter((c) => c.principle === p);
-    if (extra.length) lines.push("", "Resources:", ...extra.map((c) => `- ${c.title} (${c.link})`));
+  return toMarkdown(l);
+}
+
+function getStandardCodes(l: MyLesson): string[] {
+  if (l.standard_codes && l.standard_codes.length > 0) {
+    return l.standard_codes;
   }
-  return lines.join("\n");
+  if (l.standards && l.standards.trim()) {
+    return l.standards.split(/[,;\n]+/).map((s) => s.trim()).filter(Boolean);
+  }
+  return [];
 }
 
 function download(name: string, text: string, type: string) {
@@ -322,6 +321,16 @@ function Editor({ lesson, onChange, onDelete }: { lesson: MyLesson; onChange: (p
             </span>
           )}
         </div>
+        {getStandardCodes(lesson).length > 0 && (
+          <div className="materials standards lesson-standards">
+            <strong>Standards:</strong>{" "}
+            {getStandardCodes(lesson).map((code) => (
+              <span key={code} className="standard-pill badge-pill">
+                {code}
+              </span>
+            ))}
+          </div>
+        )}
         {lesson.goal && (
           <div className="lesson-goal">
             <strong>Goal:</strong> {lesson.goal}
@@ -376,6 +385,16 @@ function Editor({ lesson, onChange, onDelete }: { lesson: MyLesson; onChange: (p
             onChange={(e) => onChange({ minutes: e.target.value === "" ? null : Math.max(0, Number(e.target.value)) })}
           />
         </label>
+        {getStandardCodes(lesson).length > 0 && (
+          <div className="wide lesson-standards materials standards">
+            <strong>Standards:</strong>{" "}
+            {getStandardCodes(lesson).map((code) => (
+              <span key={code} className="standard-pill badge-pill">
+                {code}
+              </span>
+            ))}
+          </div>
+        )}
         <label className="wide lesson-materials-field">
           Materials
           <input

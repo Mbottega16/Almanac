@@ -185,6 +185,37 @@
     color: #000000 !important;
   }
 
+  /* Standards Section in Print */
+  .lesson-standards,
+  .materials.standards {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 4pt !important;
+    margin: 0.5rem 0 !important;
+    font-size: 10.5pt !important;
+    color: #000000 !important;
+  }
+
+  .lesson-standards strong,
+  .materials.standards strong {
+    color: #000000 !important;
+    font-weight: 700 !important;
+    margin-right: 2pt !important;
+  }
+
+  .lesson-standards .standard-pill,
+  .materials.standards .standard-pill {
+    display: inline-block !important;
+    background: transparent !important;
+    border: 1pt solid #333333 !important;
+    color: #000000 !important;
+    font-size: 8pt !important;
+    font-weight: 600 !important;
+    padding: 1pt 5pt !important;
+    border-radius: 999px !important;
+  }
+
   .lesson-source {
     margin: 0.5rem 0 !important;
     font-size: 9.5pt !important;
