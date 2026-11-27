@@ -30,11 +30,38 @@ export function EmptyState({
   onClearFilters,
   onApplyPreset,
   suggestionChips = SUGGESTION_CHIPS,
+  isSavedFilter = false,
+  onBrowseLibrary,
+  onToggleSaved,
 }: {
   onClearFilters: () => void;
-  onApplyPreset: (preset: Partial<Filters>) => void;
+  onApplyPreset?: (preset: Partial<Filters>) => void;
   suggestionChips?: SuggestionChip[];
+  isSavedFilter?: boolean;
+  onBrowseLibrary?: () => void;
+  onToggleSaved?: () => void;
 }) {
+  const handleBrowseLibrary = onBrowseLibrary ?? onToggleSaved ?? (() => onClearFilters());
+
+  if (isSavedFilter) {
+    return (
+      <div className="empty-state empty-state-saved" role="status">
+        <p className="empty-state-message">
+          You haven't saved any resources yet. Click the star on any lesson card to keep it handy here.
+        </p>
+        <div className="empty-state-actions">
+          <button
+            type="button"
+            className="clear-filters-btn browse-library-btn"
+            onClick={handleBrowseLibrary}
+          >
+            Browse Library
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="empty-state" role="status">
       <p className="empty-state-message">No resources found matching your active filters</p>
@@ -55,7 +82,7 @@ export function EmptyState({
               key={chip.label}
               type="button"
               className="suggestion-chip"
-              onClick={() => onApplyPreset(chip.preset)}
+              onClick={() => onApplyPreset?.(chip.preset)}
             >
               {chip.label}
             </button>
@@ -324,6 +351,10 @@ export default function BrowsePage({
     }));
   }, []);
 
+  const handleBrowseLibrary = useCallback(() => {
+    setFilters((prev) => ({ ...prev, saved: false }));
+  }, []);
+
   const filteredResources = resources;
 
   return (
@@ -451,6 +482,9 @@ export default function BrowsePage({
             <EmptyState
               onClearFilters={handleClearFilters}
               onApplyPreset={handleApplyPreset}
+              isSavedFilter={!!filters.saved}
+              onBrowseLibrary={handleBrowseLibrary}
+              onToggleSaved={handleBrowseLibrary}
             />
           )}
         </>

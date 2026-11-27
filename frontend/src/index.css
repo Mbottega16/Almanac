@@ -2196,7 +2196,8 @@ button,input,select { font:inherit; }
   margin-bottom: 1.5rem;
 }
 
-.clear-filters-btn {
+.clear-filters-btn,
+.browse-library-btn {
   background: var(--accent, #3b82f6);
   color: #fff;
   border: none;
@@ -2208,11 +2209,13 @@ button,input,select { font:inherit; }
   transition: opacity 0.15s ease, transform 0.1s ease;
 }
 
-.clear-filters-btn:hover {
+.clear-filters-btn:hover,
+.browse-library-btn:hover {
   opacity: 0.9;
 }
 
-.clear-filters-btn:active {
+.clear-filters-btn:active,
+.browse-library-btn:active {
   transform: translateY(1px);
 }
 

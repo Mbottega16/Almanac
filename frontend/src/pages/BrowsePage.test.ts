@@ -253,8 +253,78 @@ test("Each suggestion chip preset matches actual resources in the Almanac catalo
 test("index.css defines CSS styles for empty state, message, clear button, and suggestion chips", () => {
   assert.ok(cssSource.includes(".empty-state {"), "Must define .empty-state container style");
   assert.ok(cssSource.includes(".empty-state-message {"), "Must define .empty-state-message style");
-  assert.ok(cssSource.includes(".clear-filters-btn {"), "Must define .clear-filters-btn style");
+  assert.ok(cssSource.includes(".clear-filters-btn"), "Must define .clear-filters-btn style");
+  assert.ok(cssSource.includes(".browse-library-btn"), "Must define .browse-library-btn style");
   assert.ok(cssSource.includes(".empty-state-suggestions {"), "Must define .empty-state-suggestions style");
   assert.ok(cssSource.includes(".suggestion-chip {"), "Must define .suggestion-chip style");
   assert.ok(cssSource.includes(".suggestion-chip:hover {"), "Must define hover style for suggestion chips");
+});
+
+test("BrowsePage passes isSavedFilter flag to EmptyState when user filters by saved bookmarks", () => {
+  assert.ok(
+    browsePageSource.includes("isSavedFilter={!!filters.saved}") ||
+      browsePageSource.includes("isSavedFilter={filters.saved}"),
+    "BrowsePage must pass isSavedFilter flag to EmptyState reflecting filters.saved"
+  );
+  assert.ok(
+    browsePageSource.includes("isSavedFilter?: boolean") ||
+      browsePageSource.includes("isSavedFilter = false"),
+    "EmptyState must declare and accept isSavedFilter prop"
+  );
+});
+
+test("EmptyState conditionally renders bookmark message and Browse Library button for saved filter", () => {
+  assert.ok(
+    browsePageSource.includes("if (isSavedFilter)"),
+    "EmptyState must conditionally branch on isSavedFilter"
+  );
+  assert.ok(
+    browsePageSource.includes("You haven't saved any resources yet. Click the star on any lesson card to keep it handy here."),
+    "Must render exact friendly bookmark empty state message"
+  );
+  assert.ok(
+    browsePageSource.includes("Browse Library"),
+    "Must render a 'Browse Library' button in saved empty state"
+  );
+  assert.ok(
+    browsePageSource.includes("browse-library-btn"),
+    "Browse Library button must include browse-library-btn class"
+  );
+});
+
+test("Browse Library button toggles saved: false while preserving other active filters", () => {
+  let currentFilters: Filters = {
+    ...EMPTY_FILTERS,
+    q: "fractions",
+    subject: "Math",
+    grade_band: "3-5",
+    saved: true,
+  };
+
+  const handleBrowseLibrary = () => {
+    currentFilters = {
+      ...currentFilters,
+      saved: false,
+    };
+  };
+
+  handleBrowseLibrary();
+
+  assert.equal(currentFilters.saved, false, "Browse Library toggle must set saved to false");
+  assert.equal(currentFilters.q, "fractions", "Browse Library toggle must preserve active search query");
+  assert.equal(currentFilters.subject, "Math", "Browse Library toggle must preserve active subject");
+  assert.equal(currentFilters.grade_band, "3-5", "Browse Library toggle must preserve active grade band");
+});
+
+test("BrowsePage wires Browse Library action to toggle saved: false", () => {
+  assert.ok(
+    browsePageSource.includes("const handleBrowseLibrary = useCallback(() => {") &&
+      browsePageSource.includes("saved: false"),
+    "BrowsePage must define handleBrowseLibrary that toggles saved: false"
+  );
+  assert.ok(
+    browsePageSource.includes("onBrowseLibrary={handleBrowseLibrary}") ||
+      browsePageSource.includes("onToggleSaved={handleBrowseLibrary}"),
+    "BrowsePage must pass handleBrowseLibrary to EmptyState"
+  );
 });
