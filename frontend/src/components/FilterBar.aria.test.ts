@@ -83,6 +83,13 @@ test("standards select has aria-label='Filter by standard'", () => {
   );
 });
 
+test("duration select has aria-label='Filter by duration'", () => {
+  assert.ok(
+    filterBarSource.includes('aria-label="Filter by duration"'),
+    "Duration select must have aria-label='Filter by duration'"
+  );
+});
+
 test("sort select has aria-label='Sort resources'", () => {
   assert.ok(
     filterBarSource.includes('aria-label="Sort resources"'),

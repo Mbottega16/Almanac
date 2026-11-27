@@ -27,6 +27,13 @@ const SCOPE_OPTIONS = [
   { value: "curriculum", label: "Curricula" },
 ];
 
+export const DURATION_OPTIONS = [
+  { value: "", label: "Any duration" },
+  { value: "lt20", label: "Under 20 min" },
+  { value: "period", label: "Class period (21–60 min)" },
+  { value: "long", label: "Over 1 hour" },
+];
+
 export default function FilterBar({
   filters,
   onChange,
@@ -230,6 +237,17 @@ export default function FilterBar({
             ))}
           </select>
         )}
+        <select
+          aria-label="Filter by duration"
+          value={filters.duration}
+          onChange={(e) => set({ duration: e.target.value })}
+        >
+          {DURATION_OPTIONS.map((d) => (
+            <option key={d.value} value={d.value}>
+              {d.label}
+            </option>
+          ))}
+        </select>
         <select
           aria-label="Sort resources"
           value={filters.sort}
