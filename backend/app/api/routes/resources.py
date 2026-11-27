@@ -76,6 +76,8 @@ def search_resources(
     tag: str | None = None,
     standard: str | None = None,
     age: int | None = None,
+    duration_min: int | None = None,
+    duration_max: int | None = None,
     audience: str | None = None,
     credit_type: str | None = None,
     sort: str = "newest",
@@ -105,6 +107,8 @@ def search_resources(
         tag (str | None): Exact tag name filter.
         standard (str | None): Educational standard code prefix or exact match.
         age (int | None): Target student age in years (filters within [age_min, age_max]).
+        duration_min (int | None): Minimum duration in minutes.
+        duration_max (int | None): Maximum duration in minutes.
         audience (str | None): Target audience ("students" for lesson planning, "educators" for PD).
         credit_type (str | None): Professional credit type filter (or "any" for all credit-bearing).
         sort (str): Result sort order ("newest", "oldest", "title", "score"). Defaults to "newest".
@@ -124,6 +128,7 @@ def search_resources(
         db, clean_q, subject, grade_band, resource_type, scope, publisher, granularity,
         cost, source_site, udl, tag, standard, age, limit, offset,
         audience=audience, credit_type=credit_type, sort=sort, ids=ids,
+        duration_min=duration_min, duration_max=duration_max,
     )
     return ResourceListOut(
         total=total,

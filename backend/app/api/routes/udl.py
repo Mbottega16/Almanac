@@ -23,6 +23,8 @@ def udl_coverage(
     granularity: str | None = None,
     standard: str | None = None,
     age: int | None = None,
+    duration_min: int | None = None,
+    duration_max: int | None = None,
     db: Session = Depends(get_db),
 ):
     """Calculate Universal Design for Learning (UDL) coverage for filtered resources.
@@ -44,6 +46,8 @@ def udl_coverage(
         granularity (str | None): Resource granularity ("specific" resource vs "collection").
         standard (str | None): Standard code prefix (e.g., "CCSS.MATH.6", "NGSS.MS-LS1").
         age (int | None): Target learner age in years.
+        duration_min (int | None): Minimum duration in minutes.
+        duration_max (int | None): Maximum duration in minutes.
 
     Response:
         UdlCoverageOut: Coverage analytics summary:
@@ -67,6 +71,8 @@ def udl_coverage(
         standard=standard,
         age=age,
         ids=ids,
+        duration_min=duration_min,
+        duration_max=duration_max,
     )
 
 

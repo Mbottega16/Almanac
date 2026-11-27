@@ -164,6 +164,8 @@ export interface ResourceQuery {
   tag?: string;
   standard?: string;
   age?: number | string;
+  duration_min?: number | string;
+  duration_max?: number | string;
   audience?: Audience;
   /** A specific credit type, or "any" for everything that grants credit. */
   credit_type?: string;
@@ -230,6 +232,8 @@ export interface UdlCoverageQuery {
   tag?: string;
   standard?: string;
   age?: number | string;
+  duration_min?: number | string;
+  duration_max?: number | string;
   audience?: Audience;
   credit_type?: string;
   sort?: string;

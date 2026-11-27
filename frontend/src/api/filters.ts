@@ -65,9 +65,10 @@ export interface Filters {
   credit_type: string;
   // true => only granularity=specific (hide browse/portal pages)
   classReady: boolean;
-  // "" = any length, else a DurationBucket key. NOT an API parameter: matched
-  // client-side by BrowsePage over the returned items (see discovery.ts).
+  // "" = any length, else a DurationBucket key.
   duration: string;
+  duration_min?: number | string;
+  duration_max?: number | string;
   sort: SortOption;
   // true => only show bookmarked resources (matched client-side from localStorage)
   saved: boolean;
@@ -94,10 +95,34 @@ export const EMPTY_FILTERS: Filters = {
 
 // Filters -> API query params. `classReady` is a UI convenience for
 // `granularity=specific`; `saved` is handled client-side via localStorage;
-// keep the translation in one place.
+// duration forwards active range values (from explicit bounds or preset buckets)
+// to duration_min / duration_max.
 export function toQuery(f: Filters) {
-  const { classReady, duration: _duration, saved: _saved, ...rest } = f;
-  return { ...rest, granularity: classReady ? "specific" : "" };
+  const { classReady, duration, saved: _saved, ...rest } = f;
+  const query: Record<string, unknown> = {
+    ...rest,
+    granularity: classReady ? "specific" : "",
+  };
+
+  if (f.duration_min !== undefined && f.duration_min !== "") {
+    query.duration_min = f.duration_min;
+  }
+  if (f.duration_max !== undefined && f.duration_max !== "") {
+    query.duration_max = f.duration_max;
+  }
+
+  if (duration && query.duration_min === undefined && query.duration_max === undefined) {
+    if (duration === "lt20") {
+      query.duration_max = 20;
+    } else if (duration === "period") {
+      query.duration_min = 21;
+      query.duration_max = 60;
+    } else if (duration === "long") {
+      query.duration_min = 61;
+    }
+  }
+
+  return query;
 }
 
 // Switching audience resets every filter except the search text: the

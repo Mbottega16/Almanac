@@ -291,4 +291,32 @@ test("BrowsePage passes saved IDs directly to GET /api/resources when filters.sa
   assert.ok(!browseSource.includes("if (filters.duration || filters.saved) {"), "Must not scan full library for saved without duration");
 });
 
+test("explicit duration range values are forwarded to query", () => {
+  const query = toQuery(withFilters({ duration_min: 10, duration_max: 30 }));
+  assert.equal(query.duration_min, 10);
+  assert.equal(query.duration_max, 30);
+});
+
+test("duration preset bucket lt20 maps to duration_max 20", () => {
+  const query = toQuery(withFilters({ duration: "lt20" }));
+  assert.equal(query.duration_max, 20);
+  assert.equal(query.duration_min, undefined);
+  assert.ok(!("duration" in query));
+});
+
+test("duration preset bucket period maps to duration_min 21 and duration_max 60", () => {
+  const query = toQuery(withFilters({ duration: "period" }));
+  assert.equal(query.duration_min, 21);
+  assert.equal(query.duration_max, 60);
+  assert.ok(!("duration" in query));
+});
+
+test("duration preset bucket long maps to duration_min 61", () => {
+  const query = toQuery(withFilters({ duration: "long" }));
+  assert.equal(query.duration_min, 61);
+  assert.equal(query.duration_max, undefined);
+  assert.ok(!("duration" in query));
+});
+
+
 

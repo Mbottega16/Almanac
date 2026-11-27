@@ -522,3 +522,118 @@ def test_base_query_ids_filtering(db_session):
     rows2 = list(db_session.execute(stmt2).scalars().all())
     assert len(rows2) == 2
 
+
+def test_duration_filtering_via_api(client):
+    client.post("/api/resources", json=_payload(link="https://dur5.com", duration_minutes=5))
+    client.post("/api/resources", json=_payload(link="https://dur15.com", duration_minutes=15))
+    client.post("/api/resources", json=_payload(link="https://dur30.com", duration_minutes=30))
+    client.post("/api/resources", json=_payload(link="https://dur45.com", duration_minutes=45))
+    client.post("/api/resources", json=_payload(link="https://durnull.com", duration_minutes=None))
+
+    # Query range: 10 <= duration <= 30
+    resp = client.get("/api/resources?duration_min=10&duration_max=30")
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["total"] == 2
+    links = {r["link"] for r in data["items"]}
+    assert links == {"https://dur15.com", "https://dur30.com"}
+
+    # Query lower bound only: duration >= 30
+    resp_min = client.get("/api/resources?duration_min=30")
+    assert resp_min.status_code == 200
+    data_min = resp_min.json()
+    assert data_min["total"] == 2
+    links_min = {r["link"] for r in data_min["items"]}
+    assert links_min == {"https://dur30.com", "https://dur45.com"}
+
+    # Query upper bound only: duration <= 15
+    resp_max = client.get("/api/resources?duration_max=15")
+    assert resp_max.status_code == 200
+    data_max = resp_max.json()
+    assert data_max["total"] == 2
+    links_max = {r["link"] for r in data_max["items"]}
+    assert links_max == {"https://dur5.com", "https://dur15.com"}
+
+
+def test_base_query_duration_filtering(db_session):
+    from app.schemas.resource import ResourceCreate
+    from app.services import resource_service
+
+    r_short = resource_service.create_resource(
+        db_session, ResourceCreate(**_payload(link="https://bq-dur5.com", duration_minutes=5))
+    )
+    r_mid = resource_service.create_resource(
+        db_session, ResourceCreate(**_payload(link="https://bq-dur25.com", duration_minutes=25))
+    )
+    r_long = resource_service.create_resource(
+        db_session, ResourceCreate(**_payload(link="https://bq-dur60.com", duration_minutes=60))
+    )
+    r_none = resource_service.create_resource(
+        db_session, ResourceCreate(**_payload(link="https://bq-durnone.com", duration_minutes=None))
+    )
+
+    # _base_query with duration_min and duration_max
+    stmt = resource_service._base_query(duration_min=10, duration_max=30)
+    rows = list(db_session.execute(stmt).scalars().all())
+    assert len(rows) == 1
+    assert rows[0].id == r_mid.id
+
+    # _base_query with duration_min only
+    stmt_min = resource_service._base_query(duration_min=25)
+    rows_min = list(db_session.execute(stmt_min).scalars().all())
+    assert {r.id for r in rows_min} == {r_mid.id, r_long.id}
+
+    # _base_query with duration_max only
+    stmt_max = resource_service._base_query(duration_max=25)
+    rows_max = list(db_session.execute(stmt_max).scalars().all())
+    assert {r.id for r in rows_max} == {r_short.id, r_mid.id}
+
+
+def test_udl_coverage_with_duration_filtering(client):
+    client.post(
+        "/api/resources",
+        json=_payload(link="https://cov-dur10.com", duration_minutes=10, udl_principles=["engagement"]),
+    )
+    client.post(
+        "/api/resources",
+        json=_payload(link="https://cov-dur20.com", duration_minutes=20, udl_principles=["representation"]),
+    )
+    client.post(
+        "/api/resources",
+        json=_payload(link="https://cov-dur50.com", duration_minutes=50, udl_principles=["action_expression"]),
+    )
+
+    resp = client.get("/api/udl-coverage?duration_min=10&duration_max=30")
+    assert resp.status_code == 200
+    cov = resp.json()
+    assert cov["total"] == 2
+    assert cov["engagement"] == 1
+    assert cov["representation"] == 1
+    assert cov["action_expression"] == 0
+
+
+def test_duration_filtering_with_search_ranking(client):
+    client.post(
+        "/api/resources",
+        json=_payload(
+            link="https://search-dur15.com",
+            title="Algebra Basics",
+            duration_minutes=15,
+        ),
+    )
+    client.post(
+        "/api/resources",
+        json=_payload(
+            link="https://search-dur45.com",
+            title="Algebra Advanced",
+            duration_minutes=45,
+        ),
+    )
+
+    resp = client.get("/api/resources?q=Algebra&duration_min=10&duration_max=30")
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["total"] == 1
+    assert data["items"][0]["link"] == "https://search-dur15.com"
+
+
