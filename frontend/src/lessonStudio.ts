@@ -46,7 +46,9 @@ export interface MinimalResource {
   grade_band?: string | null;
   duration_minutes?: number | null;
   materials?: string | null;
-  learning_outcomes?: string[];
+  learning_outcomes?: string[] | null;
+  udl_principles?: (UdlPrinciple | string)[] | null;
+  udl_rationale?: string | null;
 }
 
 export const emptyByPrinciple = <T,>(make: () => T): Record<UdlPrinciple, T> => ({
@@ -73,6 +75,75 @@ export function blankLesson(): MyLesson {
   };
 }
 
+export function normalizePrinciple(raw: string): UdlPrinciple | null {
+  const norm = raw.trim().toLowerCase().replace(/[- &/]+/g, "_");
+  if (norm === "engagement") return "engagement";
+  if (norm === "representation") return "representation";
+  if (
+    norm === "action_expression" ||
+    norm === "action_and_expression" ||
+    norm === "action" ||
+    norm === "expression"
+  ) {
+    return "action_expression";
+  }
+  return null;
+}
+
+export function parseUdlRationale(
+  rationale?: string | null,
+  principles?: (UdlPrinciple | string)[] | null
+): Record<UdlPrinciple, string> {
+  const notes = emptyByPrinciple<string>(() => "");
+  if (!rationale || !rationale.trim()) return notes;
+  const raw = rationale.trim();
+  if (raw.toLowerCase() === "auto-tagged from format") return notes;
+
+  const lines = raw.split(/[\n;]+/).map((s) => s.trim()).filter(Boolean);
+  let matched = false;
+  for (const line of lines) {
+    let p: UdlPrinciple | null = null;
+    let text = "";
+
+    const colonIdx = line.indexOf(":");
+    if (colonIdx !== -1) {
+      const candidate = line.slice(0, colonIdx);
+      const normalized = normalizePrinciple(candidate);
+      if (normalized) {
+        p = normalized;
+        text = line.slice(colonIdx + 1).trim();
+      }
+    }
+
+    if (!p) {
+      const dashMatch = line.match(/^([a-z_ &/]+?)\s*-\s*(.+)$/i);
+      if (dashMatch) {
+        const normalized = normalizePrinciple(dashMatch[1]);
+        if (normalized) {
+          p = normalized;
+          text = dashMatch[2].trim();
+        }
+      }
+    }
+
+    if (p && text) {
+      notes[p] = notes[p] ? `${notes[p]}\n${text}` : text;
+      matched = true;
+    }
+  }
+
+  if (!matched && principles && principles.length > 0) {
+    for (const pr of principles) {
+      const p = normalizePrinciple(pr);
+      if (p) {
+        notes[p] = notes[p] ? `${notes[p]}\n${raw}` : raw;
+      }
+    }
+  }
+
+  return notes;
+}
+
 export function lessonFromResource(r: MinimalResource): MyLesson {
   const l = blankLesson();
   l.title = r.title || r.link;
@@ -80,9 +151,13 @@ export function lessonFromResource(r: MinimalResource): MyLesson {
   l.grade_band = r.grade_band || "";
   l.minutes = r.duration_minutes ?? null;
   l.materials = r.materials || "";
-  l.goal = (r.learning_outcomes && r.learning_outcomes[0]) || r.description || "";
+  const outcomes = (r.learning_outcomes || [])
+    .map((o) => (typeof o === "string" ? o.trim() : ""))
+    .filter(Boolean);
+  l.goal = outcomes.length > 0 ? outcomes.join("\n") : r.description || "";
   l.baseTitle = r.title || r.link;
   l.baseLink = r.link;
+  l.notes = parseUdlRationale(r.udl_rationale, r.udl_principles);
   return l;
 }
 
