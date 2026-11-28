@@ -42,14 +42,25 @@ export interface Resource {
   updated_at: string;
 }
 
+export interface ThinGradeBandCell {
+  subject: string;
+  grade_band: string;
+  count: number;
+}
+
 export interface LibraryStats {
   total: number;
   by_subject: NameCount[];
   by_cost: NameCount[];
   by_scope: NameCount[];
   by_link_status: NameCount[];
+  by_grade_band: NameCount[];
   subject_udl: Record<string, Record<string, number>>;
+  subject_grade_band: Record<string, Record<string, number>>;
+  subject_by_grade_band?: Record<string, Record<string, number>>;
   thin_cells: { subject: string; principle: string; count: number }[];
+  thin_grade_band_cells?: ThinGradeBandCell[];
+  thinnest_grade_bands?: ThinGradeBandCell[];
 }
 
 export interface ResourceListResponse {

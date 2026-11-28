@@ -57,6 +57,8 @@ GRADE_TO_AGE = {
     "All": (5, 18),
 }
 
+GRADE_BANDS = ("PreK", "K-2", "3-5", "6-8", "9-12", "HigherEd/Adult", "All")
+
 # Plain scalar columns copied straight from the payload on create/upsert.
 _SCALAR_FIELDS = (
     "title", "description", "description_source", "subject", "grade_band",
@@ -612,6 +614,14 @@ def library_stats(db: Session) -> dict:
     by_scope = _counts(_column_counts(db, Resource.scope))
     by_link_status = _counts(_column_counts(db, Resource.link_status))
 
+    def _grade_band_sort_key(item: dict) -> int:
+        try:
+            return GRADE_BANDS.index(item["name"])
+        except ValueError:
+            return len(GRADE_BANDS)
+
+    by_grade_band = sorted(_counts(list_grade_bands_with_counts(db)), key=_grade_band_sort_key)
+
     # subject x UDL principle matrix
     matrix_stmt = (
         select(Resource.subject, UdlPrinciple.name, func.count(func.distinct(Resource.id)))
@@ -635,12 +645,51 @@ def library_stats(db: Session) -> dict:
         key=lambda c: c["count"],
     )[:8]
 
+    # subject x grade band matrix
+    grade_matrix_stmt = (
+        select(Resource.subject, Resource.grade_band, func.count(Resource.id))
+        .where(
+            Resource.subject.is_not(None),
+            Resource.subject != "",
+            Resource.grade_band.is_not(None),
+            Resource.grade_band != "",
+        )
+        .group_by(Resource.subject, Resource.grade_band)
+    )
+    active_bands = list(GRADE_BANDS)
+    for gb in by_grade_band:
+        if gb["name"] not in active_bands:
+            active_bands.append(gb["name"])
+
+    subject_grade_band: dict[str, dict[str, int]] = {
+        s["name"]: {g: 0 for g in active_bands} for s in by_subject
+    }
+    for subject, grade_band, count in db.execute(grade_matrix_stmt).all():
+        if subject not in subject_grade_band:
+            subject_grade_band[subject] = {g: 0 for g in active_bands}
+        subject_grade_band[subject][grade_band] = count
+
+    # Thinnest subject x grade band cells (the blind spots)
+    thin_grade_bands = sorted(
+        (
+            {"subject": s, "grade_band": g, "count": subject_grade_band[s].get(g, 0)}
+            for s in subject_grade_band
+            for g in active_bands
+        ),
+        key=lambda c: c["count"],
+    )[:8]
+
     return {
         "total": total,
         "by_subject": by_subject,
         "by_cost": by_cost,
         "by_scope": by_scope,
         "by_link_status": by_link_status,
+        "by_grade_band": by_grade_band,
         "subject_udl": subject_udl,
+        "subject_grade_band": subject_grade_band,
+        "subject_by_grade_band": subject_grade_band,
         "thin_cells": thin,
+        "thin_grade_band_cells": thin_grade_bands,
+        "thinnest_grade_bands": thin_grade_bands,
     }

@@ -78,12 +78,13 @@ def udl_coverage(
 
 @router.get("/stats")
 def library_stats(db: Session = Depends(get_db)):
-    """Retrieve catalog-wide coverage statistics and UDL distribution matrix.
+    """Retrieve catalog-wide coverage statistics, UDL distribution, and grade-band matrices.
 
     Aggregates library-wide totals grouped by academic subject, cost model,
-    curricular scope, and link verification status. Generates the full subject-by-UDL
-    principle coverage matrix and highlights the thinnest subject/principle cells to
-    guide collection growth and curation. Powers the Stats dashboard.
+    curricular scope, link verification status, and grade band. Generates the full
+    subject-by-UDL principle coverage matrix and subject-by-grade-band 2D coverage
+    matrix, and highlights the thinnest subject/principle and subject/grade-band cells
+    to guide collection growth and curation. Powers the Stats dashboard.
 
     Query Parameters:
         None.
@@ -91,11 +92,14 @@ def library_stats(db: Session = Depends(get_db)):
     Response:
         dict: High-level analytics payload:
             - total (int): Overall resource count in the catalog.
-            - by_subject (dict[str, int]): Totals grouped by academic subject.
-            - by_cost (dict[str, int]): Totals grouped by cost tier ("free", "freemium", "paid").
-            - by_scope (dict[str, int]): Totals grouped by plan scope ("lesson", "unit", etc.).
-            - by_link_status (dict[str, int]): Totals grouped by link verification status.
-            - matrix (dict[str, dict[str, int]]): Two-dimensional subject x UDL principle count grid.
-            - thinnest_cells (list[dict]): Under-represented subject/principle combinations.
+            - by_subject (list[dict]): Totals grouped by academic subject.
+            - by_cost (list[dict]): Totals grouped by cost tier ("free", "freemium", "paid").
+            - by_scope (list[dict]): Totals grouped by plan scope ("lesson", "unit", etc.).
+            - by_link_status (list[dict]): Totals grouped by link verification status.
+            - by_grade_band (list[dict]): Totals grouped by grade band.
+            - subject_udl (dict[str, dict[str, int]]): Two-dimensional subject x UDL principle count grid.
+            - subject_grade_band (dict[str, dict[str, int]]): Two-dimensional subject x grade band count grid.
+            - thin_cells (list[dict]): Under-represented subject/principle combinations.
+            - thin_grade_band_cells (list[dict]): Under-represented subject/grade band combinations.
     """
     return resource_service.library_stats(db)
