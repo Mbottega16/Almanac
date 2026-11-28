@@ -21,12 +21,12 @@ import concurrent.futures
 import json
 import sys
 
-from scripts.check_links import SEED_FILE, classify, write_status
+from scripts.check_links import SEED_FILE, _checkable, classify, write_status
 
 
 def main() -> None:
     timeout = int(sys.argv[sys.argv.index("--timeout") + 1]) if "--timeout" in sys.argv else 15
-    rows = json.loads(SEED_FILE.read_text(encoding="utf-8"))
+    rows = [r for r in json.loads(SEED_FILE.read_text(encoding="utf-8")) if _checkable(r["link"])]
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=16) as pool:
         statuses = list(pool.map(lambda r: classify(r["link"], timeout), rows))
