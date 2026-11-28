@@ -91,6 +91,9 @@ test("serializeToMarkdown includes title, URL, duration, and UDL rationale", () 
   // Duration
   assert.ok(md.includes("- **Duration:** 45 min"));
 
+  // Materials
+  assert.ok(md.includes("- **Materials:** Fraction strips, paper"));
+
   // UDL Rationale and Principles
   assert.ok(md.includes("- **UDL Rationale:** Provides dual visual/tactile representations of parts to a whole."));
   assert.ok(md.includes("- **UDL Principles:** Representation, Engagement"));
@@ -106,6 +109,7 @@ test("serializeToMarkdown handles missing optional fields gracefully", () => {
   const resource = createMockResource({
     title: null,
     duration_minutes: null,
+    materials: null,
     udl_rationale: null,
     udl_principles: [],
     grade_band: null,
@@ -119,6 +123,7 @@ test("serializeToMarkdown handles missing optional fields gracefully", () => {
   assert.ok(md.includes("# Lesson Bundle"));
   assert.ok(md.includes("### 1. [Untitled resource](https://example.org/fractions-lesson)"));
   assert.ok(md.includes("- **Duration:** Not specified"));
+  assert.ok(!md.includes("- **Materials:**"));
   assert.ok(md.includes("- **UDL Rationale:** None recorded"));
   assert.ok(md.includes("- **UDL Principles:** None specified"));
 });
@@ -180,9 +185,31 @@ test("serializeToCsv outputs valid RFC 4180 CSV with UTF-8 BOM", () => {
   assert.ok(csv.includes('"Fractions: A ""Hands-On"" Guide"'));
   assert.ok(csv.includes('"Line 1\nLine 2 with, comma"'));
   assert.ok(csv.includes("45"));
+  assert.ok(csv.includes('"Fraction strips, paper"'));
 
   // Contains r2
   assert.ok(csv.includes("Simple Math"));
+});
+
+test("serializes materials in both CSV and Markdown bundle exports", () => {
+  const resourceWithMaterials = createMockResource({
+    materials: "Graph paper, colored pencils",
+  });
+  const md = serializeToMarkdown([resourceWithMaterials]);
+  assert.ok(md.includes("- **Materials:** Graph paper, colored pencils"));
+
+  const csv = serializeToCsv([resourceWithMaterials]);
+  const lines = csv.slice(1).split("\r\n");
+  assert.equal(lines[0], CSV_HEADERS.join(","));
+  const materialsIndex = CSV_HEADERS.indexOf("Materials");
+  assert.ok(materialsIndex !== -1, "Materials must be in CSV_HEADERS");
+  assert.ok(csv.includes('"Graph paper, colored pencils"'));
+
+  const resourceWithoutMaterials = createMockResource({
+    materials: null,
+  });
+  const mdNoMat = serializeToMarkdown([resourceWithoutMaterials]);
+  assert.ok(!mdNoMat.includes("- **Materials:**"));
 });
 
 test("generateExportFilename generates valid slugs and timestamps", () => {

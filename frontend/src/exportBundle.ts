@@ -102,6 +102,10 @@ export function serializeToMarkdown(
     // Required by brief: duration
     lines.push(`- **Duration:** ${formatDuration(r.duration_minutes)}`);
 
+    if (r.materials) {
+      lines.push(`- **Materials:** ${r.materials}`);
+    }
+
     if (r.cost) {
       const costStr = r.cost.charAt(0).toUpperCase() + r.cost.slice(1);
       lines.push(`- **Cost:** ${costStr}${r.price_note ? ` (${r.price_note})` : ""}`);
@@ -148,6 +152,7 @@ export const CSV_HEADERS = [
   "Resource Type",
   "Scope",
   "Duration (minutes)",
+  "Materials",
   "Cost",
   "Price Note",
   "UDL Principles",
@@ -173,6 +178,7 @@ export function serializeToCsv(resources: Resource[]): string {
       r.resource_type ?? "",
       r.scope ? (r.scope in SCOPE_DISPLAY_LABELS ? SCOPE_DISPLAY_LABELS[r.scope] : r.scope) : "",
       r.duration_minutes != null ? String(r.duration_minutes) : "",
+      r.materials ?? "",
       r.cost ?? "",
       r.price_note ?? "",
       (r.udl_principles ?? [])
