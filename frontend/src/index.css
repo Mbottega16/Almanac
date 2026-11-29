@@ -1105,6 +1105,22 @@ html[data-contrast="high"] .export-dropdown-item:focus-visible {
   background: #f59e0b20;
 }
 
+.entry-plan {
+  margin-bottom: 0.6rem;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid #8883;
+  border-radius: 8px;
+  max-height: 26rem;
+  overflow-y: auto;
+}
+
+.entry-plan p {
+  margin: 0 0 0.55rem;
+  font-size: 0.88rem;
+  line-height: 1.45;
+  white-space: pre-line;
+}
+
 .entry-more {
   align-self: flex-start;
   margin-bottom: 0.6rem;

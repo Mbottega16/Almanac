@@ -7,6 +7,12 @@ snapshot is the Session Handoff at the bottom of `CLAUDE.md`.
 at the top, then overwrite the handoff. One entry per session, 5–10 lines:
 
 ```
+## 2026-11-29 — merge the GitHub dead-link fix into the Mac's crew commits
+*Mac · Claude*
+- **Changed:** Merged `origin/master` (1 commit). Hand-resolved `ResourceCard.tsx` (crew bookmarks and expand, plus the stored-plan view), `index.css` and `LessonStudioPage.tsx`. Excluded `*.test.tsx` from `tsc`: 32 type errors in test files made `npm run build`, which the deploy runs, fail.
+- **Verified:** `npm run build` passed; frontend `npm test` 234/234; backend pytest 339 passed after rebuilding the seed database. Not checked in a browser.
+- **Left open:** Not pushed. Public repo; the owner reviews first.
+
 ## YYYY-MM-DD — <what, in a few words>
 *<machine: Mac | PC> · <agent: Claude | Antigravity> · commits `abc1234`*
 - **Changed:** what is different now, for the user and in the code.

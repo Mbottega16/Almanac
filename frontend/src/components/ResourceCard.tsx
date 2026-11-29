@@ -68,6 +68,7 @@ export default function ResourceCard({
 }: ResourceCardProps) {
   const [visited, setVisited] = useState(!!resource.visited_at);
   const [expanded, setExpanded] = useState(false);
+  const [planOpen, setPlanOpen] = useState(false);
   const [localSaved, setLocalSaved] = useState(() =>
     isSavedProp !== undefined ? isSavedProp : isResourceSaved(resource.id, loadSavedResourceIds())
   );
@@ -108,7 +109,8 @@ export default function ResourceCard({
   const handleToggleExpand = (e?: React.MouseEvent) => {
     e?.stopPropagation();
     handleOpen();
-    setExpanded((v) => !v);
+    setExpanded(!expanded);
+    setPlanOpen(!expanded);
   };
 
   const handleCardClick = (e: React.MouseEvent) => {
@@ -123,6 +125,13 @@ export default function ResourceCard({
       return;
     }
     handleToggleExpand(e);
+  };
+
+  // The full plan text comes back on the resource (`plan_text`); "Read the plan"
+  // opens it right on the card.
+  const handleOpenPlan = () => {
+    handleOpen();
+    setPlanOpen((v) => !v);
   };
 
   const favicon = faviconUrl(resource.link);
@@ -391,6 +400,26 @@ export default function ResourceCard({
           >
             {expanded ? "Less" : "Details"}
           </button>
+        )}
+        {isOriginal && resource.plan_text && (
+          <button
+            className="entry-more"
+            onClick={handleOpenPlan}
+            aria-expanded={planOpen}
+          >
+            {planOpen ? "Close the plan" : "Read the plan"}
+          </button>
+        )}
+        {isOriginal && planOpen && resource.plan_text && (
+          <div className="entry-plan">
+            {resource.plan_text
+              .split(/\n{2,}/)
+              .map((para) => para.trim())
+              .filter(Boolean)
+              .map((para, i) => (
+                <p key={i}>{para}</p>
+              ))}
+          </div>
         )}
         <div className="udl-row">
           {resource.udl_principles.map((p) => (
