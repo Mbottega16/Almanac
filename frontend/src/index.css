@@ -2959,3 +2959,28 @@ button,input,select { font:inherit; }
     background: #ffffff !important;
   }
 }
+
+/* Card actions drop to their own line instead of squeezing or covering the title. */
+.entry-card:not(.view-list) .entry-card-head {
+  flex-wrap: wrap;
+}
+.entry-card:not(.view-list):not(.view-large) .entry-card-headings {
+  flex: 1 1 12rem;
+}
+.entry-card:not(.view-large) .entry-card-actions {
+  margin-left: auto;
+}
+
+/* Phone: keep a side gutter on the start page and stop its footer buttons wrapping. */
+@media (max-width: 700px) {
+  .discover {
+    padding-inline: 16px;
+  }
+}
+
+@media (max-width: 700px) {
+  .discover-nav {
+    white-space: nowrap;
+    font-size: 0.9rem;
+  }
+}
