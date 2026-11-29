@@ -210,6 +210,58 @@ export function normalize(raw: Partial<MyLesson>): MyLesson {
   return out;
 }
 
+export function cloneLesson(lesson: MyLesson): MyLesson {
+  const norm = normalize(lesson);
+  let newId = `l${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+  while (newId === lesson.id) {
+    newId = `l${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+  }
+
+  const tweaks = emptyByPrinciple<string[]>(() => []);
+  for (const p of UDL_PRINCIPLES) {
+    tweaks[p] = Array.isArray(norm.tweaks?.[p]) ? [...norm.tweaks[p]] : [];
+  }
+  if (norm.tweaks) {
+    for (const [key, val] of Object.entries(norm.tweaks)) {
+      if (Array.isArray(val)) {
+        (tweaks as Record<string, string[]>)[key] = [...val];
+      }
+    }
+  }
+
+  const notes = emptyByPrinciple<string>(() => "");
+  for (const p of UDL_PRINCIPLES) {
+    notes[p] = typeof norm.notes?.[p] === "string" ? norm.notes[p] : "";
+  }
+  if (norm.notes) {
+    for (const [key, val] of Object.entries(norm.notes)) {
+      if (typeof val === "string") {
+        (notes as Record<string, string>)[key] = val;
+      }
+    }
+  }
+
+  const companions: Companion[] = Array.isArray(norm.companions)
+    ? norm.companions.map((c) => ({ ...c }))
+    : [];
+
+  const standard_codes: string[] = Array.isArray(norm.standard_codes)
+    ? [...norm.standard_codes]
+    : [];
+
+  return {
+    ...norm,
+    id: newId,
+    title: `Copy of ${lesson.title || "Untitled lesson"}`,
+    tweaks,
+    notes,
+    companions,
+    standards: typeof norm.standards === "string" ? norm.standards : "",
+    standard_codes,
+    updated: new Date().toISOString(),
+  };
+}
+
 export function toMarkdown(l: MyLesson): string {
   const lines = [`# ${l.title || "Untitled lesson"}`];
   const facts = [l.subject, l.grade_band, l.minutes ? `${l.minutes} min` : ""].filter(Boolean).join(" · ");
