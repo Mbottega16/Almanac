@@ -1,7 +1,7 @@
 import re
 from datetime import datetime, timezone
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.models.resource import Resource, resource_tags, resource_udl
@@ -236,9 +236,14 @@ def _base_query(
             UdlPrinciple.name == udl.strip().lower()
         )
     if standard:
+        std_clean = standard.strip().upper()
         stmt = stmt.join(Resource.standards_rel).where(
-            Standard.code == standard.strip().upper()
-        )
+            or_(
+                Standard.code == std_clean,
+                Standard.code.like(f"{std_clean}.%"),
+                Standard.code.like(f"{std_clean}-%"),
+            )
+        ).distinct()
     return stmt
 
 

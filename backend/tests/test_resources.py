@@ -135,6 +135,145 @@ def test_standards_parsed_and_filterable(client):
     assert by_code["CCSS.MATH.CONTENT.6.RP.A.3"]["framework"] == "CCSS"
 
 
+def test_standard_prefix_matching(client):
+    """Hierarchical prefix matching for educational standards:
+    - Hyphen prefixes (e.g. 'MS-LS1' matching 'MS-LS1-1' and 'MS-LS1-2')
+    - Dot prefixes (e.g. 'CCSS.MATH.CONTENT.6.RP' matching 'CCSS.MATH.CONTENT.6.RP.A.1')
+    - Exact codes (e.g. 'MS-LS1-1')
+    - Multiple matching standards on a single resource are deduplicated
+    """
+    client.post(
+        "/api/resources",
+        json=_payload(
+            link="https://bio1.com",
+            title="Cell Division",
+            standards="NGSS MS-LS1-1",
+            udl_principles=["representation"],
+        ),
+    )
+    client.post(
+        "/api/resources",
+        json=_payload(
+            link="https://bio2.com",
+            title="Cell Structure",
+            standards="NGSS MS-LS1-2",
+            udl_principles=["engagement"],
+        ),
+    )
+    client.post(
+        "/api/resources",
+        json=_payload(
+            link="https://bio-multi.com",
+            title="Cell Systems and Diversity",
+            standards="Aligned to NGSS MS-LS1-1 and MS-LS1-2.",
+            udl_principles=["representation", "action_expression"],
+        ),
+    )
+    client.post(
+        "/api/resources",
+        json=_payload(
+            link="https://earth.com",
+            title="Earth Systems",
+            standards="NGSS MS-ESS2-1",
+            udl_principles=["action_expression"],
+        ),
+    )
+    client.post(
+        "/api/resources",
+        json=_payload(
+            link="https://math-ratios-1.com",
+            title="Ratios Part 1",
+            standards="CCSS.MATH.CONTENT.6.RP.A.1",
+            udl_principles=["representation"],
+        ),
+    )
+    client.post(
+        "/api/resources",
+        json=_payload(
+            link="https://math-ratios-2.com",
+            title="Ratios Part 2",
+            standards="CCSS.MATH.CONTENT.6.RP.A.3",
+            udl_principles=["engagement"],
+        ),
+    )
+    client.post(
+        "/api/resources",
+        json=_payload(
+            link="https://math-prop.com",
+            title="Proportions Grade 7",
+            standards="CCSS.MATH.CONTENT.7.RP.A.1",
+            udl_principles=["representation"],
+        ),
+    )
+
+    # 1. Parent standard code with hyphen prefix returns all matching child resources
+    resp_ngss = client.get("/api/resources", params={"standard": "MS-LS1"}).json()
+    assert resp_ngss["total"] == 3
+    links_ngss = {r["link"] for r in resp_ngss["items"]}
+    assert links_ngss == {"https://bio1.com", "https://bio2.com", "https://bio-multi.com"}
+
+    # Case-insensitivity and whitespace stripping on parent query
+    resp_ngss_lower = client.get("/api/resources", params={"standard": "  ms-ls1  "}).json()
+    assert resp_ngss_lower["total"] == 3
+
+    # Exact standard code returns only resources matching that specific standard
+    resp_exact = client.get("/api/resources", params={"standard": "MS-LS1-1"}).json()
+    assert resp_exact["total"] == 2
+    links_exact = {r["link"] for r in resp_exact["items"]}
+    assert links_exact == {"https://bio1.com", "https://bio-multi.com"}
+
+    # 2. Parent standard code with dot prefix returns matching children
+    resp_ccss = client.get("/api/resources", params={"standard": "CCSS.MATH.CONTENT.6.RP"}).json()
+    assert resp_ccss["total"] == 2
+    links_ccss = {r["link"] for r in resp_ccss["items"]}
+    assert links_ccss == {"https://math-ratios-1.com", "https://math-ratios-2.com"}
+
+    resp_ccss_sub = client.get("/api/resources", params={"standard": "CCSS.MATH.CONTENT.6.RP.A"}).json()
+    assert resp_ccss_sub["total"] == 2
+
+    # 3. UDL coverage supports standard prefix filtering
+    cov = client.get("/api/udl-coverage", params={"standard": "MS-LS1"}).json()
+    assert cov["total"] == 3
+    assert cov["representation"] == 2
+    assert cov["engagement"] == 1
+    assert cov["action_expression"] == 1
+
+    # 4. Standard prefix combined with search query ranking
+    resp_search = client.get("/api/resources", params={"q": "Diversity", "standard": "MS-LS1"}).json()
+    assert resp_search["total"] == 1
+    assert resp_search["items"][0]["link"] == "https://bio-multi.com"
+
+
+def test_base_query_standard_prefix_matching(db_session):
+    from app.schemas.resource import ResourceCreate
+    from app.services import resource_service
+
+    r1 = resource_service.create_resource(
+        db_session, ResourceCreate(**_payload(link="https://bq-std1.com", standards="NGSS MS-LS1-1"))
+    )
+    r2 = resource_service.create_resource(
+        db_session, ResourceCreate(**_payload(link="https://bq-std2.com", standards="NGSS MS-LS1-2"))
+    )
+    r3 = resource_service.create_resource(
+        db_session, ResourceCreate(**_payload(link="https://bq-std3.com", standards="NGSS MS-ESS2-1"))
+    )
+
+    # Prefix with hyphen matches children
+    stmt = resource_service._base_query(standard="MS-LS1")
+    rows = list(db_session.execute(stmt).scalars().all())
+    assert {r.id for r in rows} == {r1.id, r2.id}
+
+    # Exact match
+    stmt_exact = resource_service._base_query(standard="MS-LS1-1")
+    rows_exact = list(db_session.execute(stmt_exact).scalars().all())
+    assert {r.id for r in rows_exact} == {r1.id}
+
+    # Non-matching standard prefix
+    stmt_none = resource_service._base_query(standard="HS-LS1")
+    rows_none = list(db_session.execute(stmt_none).scalars().all())
+    assert len(rows_none) == 0
+
+
 def test_scope_and_publisher_facets(client):
     client.post(
         "/api/resources",
