@@ -5,7 +5,7 @@ from app.config import settings
 def test_auth_status_open_when_gate_dormant(client):
     resp = client.get("/api/auth-status")
     assert resp.status_code == 200
-    assert resp.json() == {"gate_enabled": False}
+    assert resp.json() == {"gate_enabled": False, "read_only": False}
 
 
 def test_auth_status_open_when_gate_active(client, monkeypatch):
@@ -17,7 +17,7 @@ def test_auth_status_open_when_gate_active(client, monkeypatch):
     monkeypatch.setattr(settings, "admin_password", "test-password")
     resp = client.get("/api/auth-status")
     assert resp.status_code == 200
-    assert resp.json() == {"gate_enabled": True}
+    assert resp.json() == {"gate_enabled": True, "read_only": False}
 
 
 def test_protected_route_still_requires_login_when_gate_active(client, monkeypatch):

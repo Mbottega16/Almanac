@@ -12,6 +12,13 @@ class Settings(BaseSettings):
     admin_password: str = ""
     admin_session_secret: str = ""
 
+    # Public read-only mode — when true, every non-GET /api request is
+    # refused server-side (see ReadOnlyMiddleware in app/auth.py). The
+    # public deployment sets READ_ONLY=true and no ADMIN_PASSWORD, so
+    # browsing needs no login and nothing can write, even if a password
+    # is set later by mistake.
+    read_only: bool = False
+
     # Live Claude-assisted capture (Phase 7) — left empty on purpose until
     # explicitly approved, same pattern as Chegga's coaching feature.
     anthropic_api_key: str = ""

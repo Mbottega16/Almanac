@@ -7,7 +7,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app import models as _models  # noqa: F401  (register models on Base.metadata)
 from app.api.routes import auth, capture, facets, health, resources, udl
-from app.auth import AuthGateMiddleware
+from app.auth import AuthGateMiddleware, ReadOnlyMiddleware
 from app.db.base import Base
 from app.db.migrate import ensure_columns
 from app.db.seed import ensure_seed_db_file, load_seed_rows
@@ -70,6 +70,9 @@ app.add_middleware(
     allow_credentials=True,
 )
 app.add_middleware(AuthGateMiddleware)
+# Added last so it runs first: on the public deployment (READ_ONLY=true)
+# it refuses every /api write before the auth gate or any route sees it.
+app.add_middleware(ReadOnlyMiddleware)
 
 app.include_router(health.router, prefix="/api")
 app.include_router(auth.router, prefix="/api")

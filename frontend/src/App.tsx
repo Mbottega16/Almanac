@@ -29,6 +29,7 @@ function seenDiscover(): boolean {
 export default function App() {
   const [tab, setTab] = useState<Tab>("browse");
   const [authed, setAuthed] = useState<boolean | null>(null); // null = still checking
+  const [readOnly, setReadOnly] = useState(false); // public build: hide every write control
   const [discovering, setDiscovering] = useState(!seenDiscover());
   const [browseFilters, setBrowseFilters] = useState<Filters>(EMPTY_FILTERS);
   const [browseKey, setBrowseKey] = useState(0);
@@ -50,7 +51,8 @@ export default function App() {
   useEffect(() => {
     (async () => {
       try {
-        const { gate_enabled } = await fetchAuthStatus();
+        const { gate_enabled, read_only } = await fetchAuthStatus();
+        setReadOnly(!!read_only);
         if (!gate_enabled) return setAuthed(true);
         // Gate is on — probe a protected route to see if we already have a cookie.
         try {
@@ -180,16 +182,18 @@ export default function App() {
         >
           Lesson Studio
         </a>
-        <a
-          href="#"
-          onClick={(e) => {
-            e.preventDefault();
-            setTab("capture");
-          }}
-          style={{ opacity: tab === "capture" ? 1 : 0.5 }}
-        >
-          Capture
-        </a>
+        {!readOnly && (
+          <a
+            href="#"
+            onClick={(e) => {
+              e.preventDefault();
+              setTab("capture");
+            }}
+            style={{ opacity: tab === "capture" ? 1 : 0.5 }}
+          >
+            Capture
+          </a>
+        )}
         <a
           href="#"
           onClick={(e) => {
@@ -237,7 +241,7 @@ export default function App() {
           onClearInitialResource={() => setStudioResource(null)}
         />
       )}
-      {tab === "capture" && <CapturePage />}
+      {tab === "capture" && !readOnly && <CapturePage />}
       {tab === "stats" && <StatsPage onSelectFilter={handleSelectFilter} />}
     </div>
   );

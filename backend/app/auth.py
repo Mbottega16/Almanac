@@ -57,3 +57,27 @@ class AuthGateMiddleware(BaseHTTPMiddleware):
         if _cookie_is_valid(request.cookies.get(COOKIE_NAME)):
             return await call_next(request)
         return JSONResponse({"detail": "Authentication required"}, status_code=401)
+
+
+SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
+
+
+class ReadOnlyMiddleware(BaseHTTPMiddleware):
+    """Server-side write block for the public deployment.
+
+    Active only when READ_ONLY is set. Every non-safe request to /api is
+    refused with 403 before it reaches a route — add, edit, delete,
+    batch import, capture research, visit tracking, even login/logout.
+    This is the real protection for the public site: the auth gate alone
+    is dormant whenever ADMIN_PASSWORD is unset, which would otherwise
+    leave every write route open. Hiding the buttons is not enough.
+    """
+
+    async def dispatch(self, request: Request, call_next):
+        if not settings.read_only:
+            return await call_next(request)  # read-only mode off
+        if request.method in SAFE_METHODS or not request.url.path.startswith("/api"):
+            return await call_next(request)
+        return JSONResponse(
+            {"detail": "This Almanac is read-only"}, status_code=403
+        )

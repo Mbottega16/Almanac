@@ -274,7 +274,7 @@ export function markVisited(id: number): Promise<Resource> {
 
 // --- auth gate (dormant unless the backend has ADMIN_PASSWORD set) ---
 
-export function fetchAuthStatus(): Promise<{ gate_enabled: boolean }> {
+export function fetchAuthStatus(): Promise<{ gate_enabled: boolean; read_only?: boolean }> {
   return apiGet("/api/auth-status");
 }
 

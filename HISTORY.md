@@ -25,6 +25,16 @@ This repo is public, so private planning notes stay in the owner's vault, not he
 
 ---
 
+## 2026-11-30 — public read-only build (local commit, not pushed)
+
+*VM · Muse (Rin) · takeover Job 1*
+
+- **Changed:** New `READ_ONLY` mode. `ReadOnlyMiddleware` refuses every non-GET `/api` request with 403 when the flag is set, so the public build is safe even with no `ADMIN_PASSWORD` (the gate alone is dormant then). `/api/auth-status` now also reports `read_only`; the frontend hides the Capture tab when it is true. New inert `render.public.yaml` blueprint for the future public service (READ_ONLY=true, no ADMIN_PASSWORD, ANTHROPIC_API_KEY blank). The live private service is untouched.
+- **Verified:** Backend pytest 349 passed (9 new in `tests/test_read_only.py`); frontend `npm run build` clean, `npm test` 234/234. Ran the public build locally (2,192 rows): all 19 GET routes 200 with no login; all 12 write probes (create, batch, capture research, PUT, PATCH, DELETE, visit, login, logout, collection writes) refused 403 and the row count was unchanged. Layout checked at CSS/markup level only — no browser on the VM, so no screenshots.
+- **Left open:** Not pushed (a `backend/` push redeploys the live site). Creating the Render service from `render.public.yaml` waits on the owner's second yes.
+
+---
+
 ## 2026-10-29 to 2026-10-30 — PRs #9 to #12 merged (rebuilt from git on 2026-11-06)
 
 *Mac · Claude · `7bc6d34`, `62a19ea`, `e83e7d3`, `e8cb771`*

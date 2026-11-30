@@ -508,7 +508,7 @@ def test_batch_import_rollback_reverts_partial_updates(client, monkeypatch):
 
 def test_auth_gate_dormant_by_default(client):
     # No ADMIN_PASSWORD in the test env -> every route is open.
-    assert client.get("/api/auth-status").json() == {"gate_enabled": False}
+    assert client.get("/api/auth-status").json() == {"gate_enabled": False, "read_only": False}
     assert client.get("/api/resources").status_code == 200
 
 

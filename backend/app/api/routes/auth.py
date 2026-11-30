@@ -14,6 +14,9 @@ class LoginRequest(BaseModel):
 class AuthStatus(BaseModel):
     # gate_enabled=False -> the app is open, no login needed
     gate_enabled: bool
+    # read_only=True -> public build: the frontend hides every write
+    # control (Capture), and the server refuses /api writes outright.
+    read_only: bool = False
 
 
 @router.get("/auth-status", response_model=AuthStatus)
@@ -31,7 +34,10 @@ def auth_status():
         AuthStatus: Object indicating gate status:
             - gate_enabled (bool): True if administrative password protection is active.
     """
-    return AuthStatus(gate_enabled=bool(settings.admin_password))
+    return AuthStatus(
+        gate_enabled=bool(settings.admin_password),
+        read_only=bool(settings.read_only),
+    )
 
 
 @router.post("/login")

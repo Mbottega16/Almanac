@@ -1,0 +1,26 @@
+# Blueprint for the PUBLIC read-only Almanac service. This file is inert:
+# nothing deploys from it until the owner creates a service from it in the
+# Render dashboard (New > Blueprint, or a manual web service pointing at
+# this repo). It does NOT change the existing private `almanac` service
+# defined in render.yaml.
+#
+# Read-only is enforced server-side by READ_ONLY=true (ReadOnlyMiddleware
+# refuses every non-GET /api request), so this service deliberately sets
+# NO ADMIN_PASSWORD: browsing needs no login, and the write block does
+# not depend on the password gate. ANTHROPIC_API_KEY stays blank — no
+# live capture, no API spend.
+services:
+  - type: web
+    name: almanac-public
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt && python scripts/build_frontend.py && python scripts/build_seed_db.py
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: DATABASE_URL
+        value: sqlite:///./data/almanac.db
+      - key: READ_ONLY
+        value: "true"
+      - key: ANTHROPIC_API_KEY
+        sync: false          # leave blank — live capture is not approved
