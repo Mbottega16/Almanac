@@ -106,8 +106,12 @@ export default function App() {
     const before = lastView.current;
     lastView.current = { tab, filters: browseFilters };
     if (search === window.location.search) return;
+    // Leaving a Capture link the read-only site can't show replaces it, or Back
+    // would land on it and bounce forward again.
     const replace =
-      !before || (before.tab === tab && onlyTypingChanged(before.filters, browseFilters));
+      !before ||
+      (readOnly && before.tab === "capture") ||
+      (before.tab === tab && onlyTypingChanged(before.filters, browseFilters));
     try {
       window.history[replace ? "replaceState" : "pushState"](
         null,
@@ -117,7 +121,12 @@ export default function App() {
     } catch {
       // Safari throttles rapid history writes; the next change catches up.
     }
-  }, [tab, browseFilters, discovering]);
+  }, [tab, browseFilters, discovering, readOnly]);
+
+  // The public build has no Capture screen; a link to it opens Browse.
+  useEffect(() => {
+    if (readOnly && tab === "capture") setTab("browse");
+  }, [readOnly, tab]);
 
   // Back and forward restore the view the address describes.
   useEffect(() => {

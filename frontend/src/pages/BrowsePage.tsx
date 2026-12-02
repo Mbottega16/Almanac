@@ -55,7 +55,7 @@ export function EmptyState({
             className="clear-filters-btn browse-library-btn"
             onClick={handleBrowseLibrary}
           >
-            Browse Library
+            Browse library
           </button>
         </div>
       </div>
@@ -71,7 +71,7 @@ export function EmptyState({
           className="clear-filters-btn"
           onClick={onClearFilters}
         >
-          Clear All Filters
+          Clear all filters
         </button>
       </div>
       <div className="empty-state-suggestions" role="group" aria-label="Suggested quick filters">

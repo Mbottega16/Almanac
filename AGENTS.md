@@ -83,6 +83,9 @@ Read it when a task touches past work. **Business side:** the owner's my-brain v
 - **Auth gate:** single `ADMIN_PASSWORD` + `itsdangerous`-signed session cookie
   (`SameSite=None; Secure`) gating the whole app, mirroring Atlas / LittleSprout-Rewards.
   Live on Render since 2026-09-16.
+- **The look (owner, 2026-12-02):** rows not cards, one accent colour, no favicons or per-site
+  colour, no emoji. Square panels, 4px controls, pills only for filter chips. An untagged
+  resource says "UDL not tagged yet", never three dashes.
 - **Favorites are cut (2026-10-24, PR #4).** A shared list needs a persistent database, and
   the owner will not pay for one. `test_favorites_are_gone` keeps them gone. Do not bring them
   back without a free way to store them.
@@ -104,13 +107,13 @@ Read it when a task touches past work. **Business side:** the owner's my-brain v
   join (parsed CCSS/NGSS/C3 codes), and the fixed 3-row `udl_principles` join. Faceted search,
   batch-upsert on `link` (canonicalized on write, `services/links.py`), `GET /api/udl-coverage`,
   `GET /api/stats`, `/api/standards`.
-- **Frontend:** a discovery front door (#9, 2026-10-29): a plain-language sentence box whose
-  filters show as removable chips, three doors (who / what / how much time) with live counts,
-  and curated situation paths. Browse (theme search; Free/Paid, scope, subject,
-  grade/format/theme/age/standard filters, UDL toggles and "Class-ready only" behind a
-  "Refine" toggle, active filters as chips), the UDL coverage strip, resource cards with cost/scope/publisher/UDL
-  pills and "link may be broken" badges, a Stats page (subject×UDL heatmap), and a read-only
-  Capture page.
+- **Frontend:** a Guided front door (#9): a plain-language sentence box, three questions with
+  live counts and curated situation paths. Browse is a filter column ("More filters" holds the
+  rest; active filters are removable chips) and result rows: preview box, text, UDL checklist,
+  one main action. `src/preview.ts` holds the row rules; `src/utils/urlParams.ts` keeps search,
+  filters and tab in the URL. Also Lesson Studio, a Stats page and a read-only Capture page.
+- **No third-party hosts.** `vite.config.ts` adds a Content-Security-Policy at build time and
+  `main.tsx` refuses to run in a frame. A new outside image, font or script will be blocked.
 - **Link health runs itself.** `.github/workflows/link-check.yml` runs
   `scripts/check_links.py --seed --write-status` every Monday. It writes
   `backend/seed/link-status.json` (consecutive real-4xx failures per link)
@@ -122,7 +125,7 @@ Read it when a task touches past work. **Business side:** the owner's my-brain v
 
 ## Commands & Verification
 
-- **Tests:** `cd backend && .venv/Scripts/python -m pytest` (59 pass; 61 with PR #16). `cd frontend && npm run build`.
+- **Tests:** `cd backend && .venv/Scripts/python -m pytest` (59 pass; 61 with PR #16). `cd frontend && npm test && npm run build` (251 pass, 2026-12-02).
 - **Rebuild the seed DB** after the JSON changes: `scripts/build_seed_db.py`.
 - **Links:** `scripts/check_links.py` (`--json`/`--write`), `scripts/flag_dead_links.py`,
   `scripts/find_near_dupes.py` (soft duplicates for review).
@@ -173,34 +176,19 @@ limits and pointer-only records still apply.
 
 ## Session Handoff (Last Worked On · Current State · Next Up)
 
-- **Last Worked On (2026-11-06, PC):**
-  - The owner dropped the lesson and unit UDL default. PR #15 clears it from 280 rows and
-    puts back the seed's 2-space indent. The vault engine no longer writes the default.
-  - PR #16: the weekly link check skips Almanac Originals. PR #13 had marked all 232 of them
-    `unreachable`, because no web request can open an `almanac-original://` link.
-  - PR #17, stacked on #15: +775 entries. ReadWorks 299, TeachEngineering 315 (lessons,
-    activities, units), Math Is Fun 135, portal batch 002 (NASA and National Geographic, 10),
-    and a hand-picked gap batch of 17 graded Math and Social Studies rows. One dead
-    TeachEngineering row (moved link) goes in the same PR.
-  - Local `master` held one unpushed crew commit (accessibility toggles, `ecef7cf`). It now
-    sits on branch `crew/a11y-toggles-unpushed`, and `master` matches GitHub.
-- **Current State (2026-11-06, night):**
-  - On the owner's word, #15 (merge commit `253ff3c`), #17 (squash `8eeb37a`), #16 (squash
-    `3714d47`) and #18 (squash `dd68110`) are merged, and #13 is closed. Render shows `dd68110`
-    live; the site answers.
-  - The library has 2,198 rows (2,196 stored: the 2 known LOC link pairs), with the discovery
-    overhaul (#9), the PreK Originals (#12) and 18 kindergarten Originals (#18, Social Studies).
-    Lessons and units carry no default UDL tags. No PR is open.
-  - Tests: 61 pass on `master`.
+- **Last Worked On (2026-12-02, PC, Claude with an Antigravity stretch):** the UI overhaul on
+  branch `ui/clean-rows-2026-12-02`. Details are in `HISTORY.md`.
+- **Current State:** built and checked locally, not merged. The live site and `master` are
+  unchanged. No `backend/` file changed.
+- **Warning before merging:** a merge of this branch alone does not redeploy Render. The next
+  push that touches `backend/` (a harvest or link-check PR) rebuilds the frontend and ships it.
 - **Next Up:**
-  1. Next Monday's link check (2026-11-09) runs on the new seed. #13's real findings were 2
-     dead Twinkl links, 5 unreachable links and 1 recovered link.
-  2. Portal backlog: 126 to do, 6 assigned and blocked (`portal next --n 8`).
-  3. LOC: 111 pages parked. HTML pages get a Cloudflare challenge; the `?fo=json` form
-     answered 11 of 14 requests. Retry about 20 a day (`requeue` now keeps their titles).
-  4. Thinnest graded cells after #17: Math 3-5 (22) and 9-12 (16); Social Studies K-2 (13),
-     3-5 (8) and 6-8 (12); Arts and PE/Health in every band.
-  5. 12 local `crew/*` branches on the PC wait for review. None is pushed.
-  6. Later: the teacher upload/pull phase (not started), a keep-alive ping, and a persistent
-     database before about 20,000 rows.
-
+  1. The owner reviews the look, then says whether to merge.
+  2. The static, public, read-only build is not started.
+  3. Almost every first-screen row is an Original that says "UDL not tagged yet". Tagging the
+     Originals is the owner's call.
+  4. PRs #19–#23 are open (weekly link checks and a +598 harvest).
+  5. `backend/scripts/build_palettes.py` now writes a file nothing reads. Delete it in the next
+     `backend/` PR.
+  6. Older backlog: portal links (`portal next --n 8`), parked LOC pages, thin grade cells,
+     12 local `crew/*` branches, a persistent database before about 20,000 rows.

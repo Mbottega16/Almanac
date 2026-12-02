@@ -25,6 +25,17 @@ This repo is public, so private planning notes stay in the owner's vault, not he
 
 ---
 
+## 2026-12-02 — flat rows, preview boxes, shareable links, build-time security policy
+*PC · Claude and Antigravity · branch `ui/clean-rows-2026-12-02`*
+
+- **Changed:** Browse is a filter column and result rows. Each row has a preview box (record fields only; Originals show the plan's opening lines), a UDL checklist and one main action. Search, filters and tabs are in the URL. One accent colour. Favicons, per-site tints, emoji, hero art and the grid/large views are removed. OpenDyslexic ships with the site. The build adds a Content-Security-Policy; the app refuses to be framed; a crash screen was added.
+- **Why:** the owner asked for less boxing and captions, and a Teachers Pay Teachers style layout. Decisions: no favicons, no per-site colour, hero wording approved.
+- **Found:** the "Refine" toggle and filter chips from #9 were gone from `master` (lost between 10-29 and 10-31). Both are back as "More filters" and chips. `npm test` could not run on Node 22.14; it can now.
+- **Verified:** frontend 251/251 and `npm run build`; 25 browser flow checks (Back button, shared link, damaged storage, crash screen, framing); Chrome at 390, 1366, 1920 and WebKit at 390; three deliberate rule breaks were caught by the new tests. Backend untouched: Antigravity reported pytest 349 passed; not re-run.
+- **Left open:** the owner reviews the look. Not merged.
+
+---
+
 ## 2026-11-30 — public read-only build (local commit, not pushed)
 
 *VM · Muse (Rin) · takeover Job 1*
@@ -32,6 +43,42 @@ This repo is public, so private planning notes stay in the owner's vault, not he
 - **Changed:** New `READ_ONLY` mode. `ReadOnlyMiddleware` refuses every non-GET `/api` request with 403 when the flag is set, so the public build is safe even with no `ADMIN_PASSWORD` (the gate alone is dormant then). `/api/auth-status` now also reports `read_only`; the frontend hides the Capture tab when it is true. New inert `render.public.yaml` blueprint for the future public service (READ_ONLY=true, no ADMIN_PASSWORD, ANTHROPIC_API_KEY blank). The live private service is untouched.
 - **Verified:** Backend pytest 349 passed (9 new in `tests/test_read_only.py`); frontend `npm run build` clean, `npm test` 234/234. Ran the public build locally (2,192 rows): all 19 GET routes 200 with no login; all 12 write probes (create, batch, capture research, PUT, PATCH, DELETE, visit, login, logout, collection writes) refused 403 and the row count was unchanged. Layout checked at CSS/markup level only — no browser on the VM, so no screenshots.
 - **Left open:** Not pushed (a `backend/` push redeploys the live site). Creating the Render service from `render.public.yaml` waits on the owner's second yes.
+
+---
+
+## 2026-11-06 — UDL default dropped; +775 harvest and kindergarten Originals merged
+*PC · Claude · (handoff moved here 2026-12-02)*
+
+- **Last Worked On (2026-11-06, PC):**
+  - The owner dropped the lesson and unit UDL default. PR #15 clears it from 280 rows and
+    puts back the seed's 2-space indent. The vault engine no longer writes the default.
+  - PR #16: the weekly link check skips Almanac Originals. PR #13 had marked all 232 of them
+    `unreachable`, because no web request can open an `almanac-original://` link.
+  - PR #17, stacked on #15: +775 entries. ReadWorks 299, TeachEngineering 315 (lessons,
+    activities, units), Math Is Fun 135, portal batch 002 (NASA and National Geographic, 10),
+    and a hand-picked gap batch of 17 graded Math and Social Studies rows. One dead
+    TeachEngineering row (moved link) goes in the same PR.
+  - Local `master` held one unpushed crew commit (accessibility toggles, `ecef7cf`). It now
+    sits on branch `crew/a11y-toggles-unpushed`, and `master` matches GitHub.
+- **Current State (2026-11-06, night):**
+  - On the owner's word, #15 (merge commit `253ff3c`), #17 (squash `8eeb37a`), #16 (squash
+    `3714d47`) and #18 (squash `dd68110`) are merged, and #13 is closed. Render shows `dd68110`
+    live; the site answers.
+  - The library has 2,198 rows (2,196 stored: the 2 known LOC link pairs), with the discovery
+    overhaul (#9), the PreK Originals (#12) and 18 kindergarten Originals (#18, Social Studies).
+    Lessons and units carry no default UDL tags. No PR is open.
+  - Tests: 61 pass on `master`.
+- **Next Up:**
+  1. Next Monday's link check (2026-11-09) runs on the new seed. #13's real findings were 2
+     dead Twinkl links, 5 unreachable links and 1 recovered link.
+  2. Portal backlog: 126 to do, 6 assigned and blocked (`portal next --n 8`).
+  3. LOC: 111 pages parked. HTML pages get a Cloudflare challenge; the `?fo=json` form
+     answered 11 of 14 requests. Retry about 20 a day (`requeue` now keeps their titles).
+  4. Thinnest graded cells after #17: Math 3-5 (22) and 9-12 (16); Social Studies K-2 (13),
+     3-5 (8) and 6-8 (12); Arts and PE/Health in every band.
+  5. 12 local `crew/*` branches on the PC wait for review. None is pushed.
+  6. Later: the teacher upload/pull phase (not started), a keep-alive ping, and a persistent
+     database before about 20,000 rows.
 
 ---
 

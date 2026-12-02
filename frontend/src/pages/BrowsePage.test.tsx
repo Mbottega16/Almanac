@@ -94,10 +94,10 @@ test("Empty state renders friendly message 'No resources found matching your act
   );
 });
 
-test("Empty state renders 'Clear All Filters' button with clear-filters-btn class", () => {
+test("Empty state renders 'Clear all filters' button with clear-filters-btn class", () => {
   assert.ok(
-    browsePageSource.includes("Clear All Filters"),
-    "Must render a 'Clear All Filters' button"
+    browsePageSource.includes("Clear all filters"),
+    "Must render a 'Clear all filters' button"
   );
   assert.ok(
     browsePageSource.includes('className="clear-filters-btn"'),
@@ -144,7 +144,7 @@ test("BrowsePage conditions empty state on filteredResources.length === 0", () =
   );
 });
 
-test("Clear All Filters action resets search query, selected tags, and active filters to default state", () => {
+test("Clear all filters action resets search query, selected tags, and active filters to default state", () => {
   // Simulate active filters including search query, tag, and facets
   let currentFilters: Filters = {
     ...EMPTY_FILTERS,
@@ -273,7 +273,7 @@ test("BrowsePage passes isSavedFilter flag to EmptyState when user filters by sa
   );
 });
 
-test("EmptyState conditionally renders bookmark message and Browse Library button for saved filter", () => {
+test("EmptyState conditionally renders bookmark message and Browse library button for saved filter", () => {
   assert.ok(
     browsePageSource.includes("if (isSavedFilter)"),
     "EmptyState must conditionally branch on isSavedFilter"
@@ -283,16 +283,16 @@ test("EmptyState conditionally renders bookmark message and Browse Library butto
     "Must render exact friendly bookmark empty state message"
   );
   assert.ok(
-    browsePageSource.includes("Browse Library"),
-    "Must render a 'Browse Library' button in saved empty state"
+    browsePageSource.includes("Browse library"),
+    "Must render a 'Browse library' button in saved empty state"
   );
   assert.ok(
     browsePageSource.includes("browse-library-btn"),
-    "Browse Library button must include browse-library-btn class"
+    "Browse library button must include browse-library-btn class"
   );
 });
 
-test("Browse Library button toggles saved: false while preserving other active filters", () => {
+test("Browse library button toggles saved: false while preserving other active filters", () => {
   let currentFilters: Filters = {
     ...EMPTY_FILTERS,
     q: "fractions",
@@ -310,13 +310,13 @@ test("Browse Library button toggles saved: false while preserving other active f
 
   handleBrowseLibrary();
 
-  assert.equal(currentFilters.saved, false, "Browse Library toggle must set saved to false");
-  assert.equal(currentFilters.q, "fractions", "Browse Library toggle must preserve active search query");
-  assert.equal(currentFilters.subject, "Math", "Browse Library toggle must preserve active subject");
-  assert.equal(currentFilters.grade_band, "3-5", "Browse Library toggle must preserve active grade band");
+  assert.equal(currentFilters.saved, false, "Browse library toggle must set saved to false");
+  assert.equal(currentFilters.q, "fractions", "Browse library toggle must preserve active search query");
+  assert.equal(currentFilters.subject, "Math", "Browse library toggle must preserve active subject");
+  assert.equal(currentFilters.grade_band, "3-5", "Browse library toggle must preserve active grade band");
 });
 
-test("BrowsePage wires Browse Library action to toggle saved: false", () => {
+test("BrowsePage wires Browse library action to toggle saved: false", () => {
   assert.ok(
     browsePageSource.includes("const handleBrowseLibrary = useCallback(() => {") &&
       browsePageSource.includes("saved: false"),

@@ -62,7 +62,6 @@ export const DOORS: Door[] = [
   {
     key: "who",
     question: "Who are you teaching?",
-    sub: "One tap — you can fine-tune everything later.",
     choices: [
       { label: "Little kids", hint: "Pre-K to grade 2", patch: { age: "5" } },
       { label: "Elementary", hint: "grades 3–5", patch: { age: "10" } },
