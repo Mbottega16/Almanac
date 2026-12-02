@@ -1,7 +1,16 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
-import { ApiError, Resource, fetchAuthStatus, isAlmanacOriginal, markVisited, randomResource, searchResources } from "./api/client";
-import { EMPTY_FILTERS, Filters } from "./api/filters";
+import {
+  ApiError,
+  Resource,
+  fetchAudiences,
+  fetchAuthStatus,
+  isAlmanacOriginal,
+  markVisited,
+  randomResource,
+  searchResources,
+} from "./api/client";
+import { EMPTY_FILTERS, Filters, loadSavedSort } from "./api/filters";
 import LoginGate from "./components/LoginGate";
 import {
   DisplaySettings,
@@ -14,8 +23,15 @@ import CapturePage from "./pages/CapturePage";
 import DiscoverPage from "./pages/DiscoverPage";
 import LessonStudioPage from "./pages/LessonStudioPage";
 import StatsPage from "./pages/StatsPage";
+import {
+  Tab,
+  buildSearch,
+  hasUrlState,
+  onlyTypingChanged,
+  parseFiltersFromUrl,
+  parseTabFromUrl,
+} from "./utils/urlParams";
 
-type Tab = "browse" | "studio" | "capture" | "stats";
 const DISCOVERED_KEY = "almanac.discovered";
 
 function seenDiscover(): boolean {
@@ -27,14 +43,20 @@ function seenDiscover(): boolean {
 }
 
 export default function App() {
-  const [tab, setTab] = useState<Tab>("browse");
+  const [tab, setTab] = useState<Tab>(() => parseTabFromUrl(window.location.search));
   const [authed, setAuthed] = useState<boolean | null>(null); // null = still checking
   const [readOnly, setReadOnly] = useState(false); // public build: hide every write control
-  const [discovering, setDiscovering] = useState(!seenDiscover());
-  const [browseFilters, setBrowseFilters] = useState<Filters>(EMPTY_FILTERS);
+  // A shared link goes straight to its results, not to the guided questions.
+  const [discovering, setDiscovering] = useState(
+    () => !hasUrlState(window.location.search) && !seenDiscover()
+  );
+  const [browseFilters, setBrowseFilters] = useState<Filters>(() =>
+    parseFiltersFromUrl(window.location.search, loadSavedSort())
+  );
   const [browseKey, setBrowseKey] = useState(0);
   const [display, setDisplay] = useState<DisplaySettings>(loadDisplaySettings);
   const [studioResource, setStudioResource] = useState<Resource | null>(null);
+  const [libraryTotal, setLibraryTotal] = useState<number | null>(null);
 
   const handleAdapt = (resource: Resource) => {
     setStudioResource(resource);
@@ -67,6 +89,50 @@ export default function App() {
     })();
   }, []);
   const [rolling, setRolling] = useState(false);
+
+  // The count in the headline comes from the library itself, so it stays true.
+  useEffect(() => {
+    if (authed !== true) return;
+    fetchAudiences()
+      .then((rows) => setLibraryTotal(rows.reduce((sum, r) => sum + r.count, 0)))
+      .catch(() => {});
+  }, [authed]);
+
+  // Keep the address bar in step with the view.
+  const lastView = useRef<{ tab: Tab; filters: Filters } | null>(null);
+  useEffect(() => {
+    if (discovering) return;
+    const search = buildSearch(tab, browseFilters);
+    const before = lastView.current;
+    lastView.current = { tab, filters: browseFilters };
+    if (search === window.location.search) return;
+    const replace =
+      !before || (before.tab === tab && onlyTypingChanged(before.filters, browseFilters));
+    try {
+      window.history[replace ? "replaceState" : "pushState"](
+        null,
+        "",
+        `${window.location.pathname}${search}`
+      );
+    } catch {
+      // Safari throttles rapid history writes; the next change catches up.
+    }
+  }, [tab, browseFilters, discovering]);
+
+  // Back and forward restore the view the address describes.
+  useEffect(() => {
+    const onPopState = () => {
+      const nextTab = parseTabFromUrl(window.location.search);
+      setTab(nextTab);
+      if (nextTab === "browse") {
+        setBrowseFilters(parseFiltersFromUrl(window.location.search, "newest"));
+        setBrowseKey((k) => k + 1);
+      }
+      setDiscovering(false);
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
 
   const handleSurpriseMe = async () => {
     setRolling(true);
@@ -116,123 +182,87 @@ export default function App() {
     setDiscovering(false);
   };
 
-  if (authed === null) return <div style={{ padding: "2rem" }}>Loading…</div>;
+  if (authed === null) return <div className="loading">Loading…</div>;
   if (authed === false) return <LoginGate onAuthed={() => setAuthed(true)} />;
   if (discovering)
     return <DiscoverPage onDone={(f) => leaveDiscover(f)} onSkip={() => leaveDiscover()} />;
 
+  /** A real link, so "open in a new tab" works; a plain click stays in the app. */
+  const navLink = (target: Tab, label: string) => (
+    <a
+      href={target === "browse" ? "./" : `?tab=${target}`}
+      aria-current={tab === target ? "page" : undefined}
+      onClick={(e) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+        e.preventDefault();
+        setTab(target);
+      }}
+    >
+      {label}
+    </a>
+  );
+
+  const count = libraryTotal ? `${libraryTotal.toLocaleString("en-US")} ` : "";
+
   return (
     <div className="app-shell almanac-shell">
       <header className="app-header">
-        <a className="brand-lockup" href="#" onClick={(e) => { e.preventDefault(); setTab("browse"); }} aria-label="Almanac home">
-          <span className="brand-mark" aria-hidden="true">A</span>
-          <span className="brand-name">almanac<span className="brand-period">.</span><small>TEACHING LIBRARY</small></span>
-        </a>
-        <div className="header-note"><span className="status-dot" /> A growing library for thoughtful teaching</div>
-        <div className="display-toggles" role="group" aria-label="Display options">
-          <button
-            type="button"
-            aria-pressed={display.contrast}
-            className={`toggle-contrast${display.contrast ? " active" : ""}`}
-            onClick={() => setDisplay((d) => ({ ...d, contrast: !d.contrast }))}
-            aria-label="Toggle high contrast theme"
-            title="Toggle high contrast theme"
-          >
-            High contrast
-          </button>
-          <button
-            type="button"
-            aria-pressed={display.dyslexiaFont}
-            className={`toggle-dyslexia${display.dyslexiaFont ? " active" : ""}`}
-            onClick={() => setDisplay((d) => ({ ...d, dyslexiaFont: !d.dyslexiaFont }))}
-            aria-label="Toggle dyslexia-friendly font"
-            title="Toggle dyslexia-friendly font"
-          >
-            Dyslexia-friendly font
-          </button>
-        </div>
-      </header>
-      <section className="welcome-hero">
-        <div className="hero-copy">
-          <p className="eyebrow">PLAN WITH MORE POSSIBILITY</p>
-          <h1>Good teaching starts<br />with <em>good options.</em></h1>
-          <p className="tagline">Find lessons, activities, and courses that meet learners where they are — and bring every UDL principle into view.</p>
-        </div>
-        <div className="hero-art" aria-hidden="true"><span className="orbit orbit-one"/><span className="orbit orbit-two"/><span className="orbit-core">✳</span><span className="orbit-label orbit-label-one">ENGAGE</span><span className="orbit-label orbit-label-two">EXPLORE</span><span className="orbit-label orbit-label-three">EXPRESS</span></div>
-      </section>
-      <nav className="app-nav studio-nav">
         <a
-          href="#"
+          className="brand-lockup"
+          href="./"
           onClick={(e) => {
             e.preventDefault();
             setTab("browse");
           }}
-          style={{ opacity: tab === "browse" ? 1 : 0.5 }}
+          aria-label="Almanac home"
         >
-          Browse
+          almanac<span className="brand-period">.</span>
         </a>
-        <a
-          href="#"
-          onClick={(e) => {
-            e.preventDefault();
-            setTab("studio");
-          }}
-          style={{ opacity: tab === "studio" ? 1 : 0.5 }}
-          title="Adapt a lesson with UDL moves"
-        >
-          Lesson Studio
-        </a>
-        {!readOnly && (
-          <a
-            href="#"
-            onClick={(e) => {
-              e.preventDefault();
-              setTab("capture");
-            }}
-            style={{ opacity: tab === "capture" ? 1 : 0.5 }}
+        <nav className="app-nav studio-nav" aria-label="Main">
+          {navLink("browse", "Browse")}
+          {navLink("studio", "Lesson Studio")}
+          {!readOnly && navLink("capture", "Capture")}
+          {navLink("stats", "Stats")}
+          <button type="button" onClick={() => setDiscovering(true)}>
+            Guided
+          </button>
+          <button type="button" onClick={handleSurpriseMe} disabled={rolling}>
+            Surprise me
+          </button>
+        </nav>
+        <div className="display-toggles" role="group" aria-label="Display options">
+          <button
+            type="button"
+            aria-pressed={display.contrast}
+            title="High contrast theme"
+            className={`toggle-contrast${display.contrast ? " active" : ""}`}
+            onClick={() => setDisplay((d) => ({ ...d, contrast: !d.contrast }))}
           >
-            Capture
-          </a>
-        )}
-        <a
-          href="#"
-          onClick={(e) => {
-            e.preventDefault();
-            setTab("stats");
-          }}
-          style={{ opacity: tab === "stats" ? 1 : 0.5 }}
-          title="Where the library itself is thin"
-        >
-          📊 Stats
-        </a>
-        <a
-          href="#"
-          onClick={(e) => {
-            e.preventDefault();
-            setDiscovering(true);
-          }}
-          title="Answer a few questions to narrow things down"
-        >
-          ✨ Guided
-        </a>
-        <a
-          href="#"
-          onClick={(e) => {
-            e.preventDefault();
-            if (!rolling) handleSurpriseMe();
-          }}
-          className="nav-push"
-          style={{ opacity: rolling ? 0.5 : 1 }}
-          title="Open a random resource from the whole library"
-        >
-          🎲 Surprise me
-        </a>
-      </nav>
+            Contrast
+          </button>
+          <button
+            type="button"
+            aria-pressed={display.dyslexiaFont}
+            title="Dyslexia-friendly font"
+            className={`toggle-dyslexia${display.dyslexiaFont ? " active" : ""}`}
+            onClick={() => setDisplay((d) => ({ ...d, dyslexiaFont: !d.dyslexiaFont }))}
+          >
+            Dyslexia font
+          </button>
+        </div>
+      </header>
+      {tab === "browse" && (
+        <section className="welcome-hero">
+          <h1>Search {count}lessons, activities and courses.</h1>
+          <p>Filter by subject, grade and UDL principle.</p>
+        </section>
+      )}
       {tab === "browse" && (
         <BrowsePage
           key={browseKey}
           initialFilters={browseFilters}
           onAdapt={handleAdapt}
+          onFiltersChange={setBrowseFilters}
         />
       )}
       {tab === "studio" && (

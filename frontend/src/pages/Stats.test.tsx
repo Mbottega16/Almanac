@@ -138,8 +138,8 @@ describe("Stats page grade band coverage matrix", () => {
       "StatsPage.tsx must assign stats-cell class to table cell"
     );
     assert.ok(
-      statsPageSource.includes("rgba(70,130,180,"),
-      "StatsPage.tsx must compute heatmap background with rgba(70,130,180,...)"
+      statsPageSource.includes("rgba(63,106,75,"),
+      "StatsPage.tsx must compute heatmap background with rgba(63,106,75,...)"
     );
   });
 

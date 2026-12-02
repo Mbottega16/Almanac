@@ -148,22 +148,22 @@ test("index.css defines styles for title button, original badge, and nav arrow",
   );
 });
 
-test("ResourceCard renders Adapt in Studio button in card actions header", () => {
+test("ResourceCard keeps Adapt in Studio under Details, not on the row face", () => {
+  // One main action per row (owner, 2026-12-02): Adapt moved under Details.
   assert.ok(
-    resourceCardSource.includes('className="adapt-btn"'),
-    "ResourceCard.tsx must render button with class adapt-btn"
+    !resourceCardSource.includes('className="adapt-btn"'),
+    "The row must not show a second Adapt button beside the main action"
   );
+  const actions = resourceCardSource.slice(resourceCardSource.indexOf('className="entry-card-actions"'));
+  assert.ok(actions.length > 0, "ResourceCard.tsx must have an entry-card-actions container");
+  assert.ok(!actions.includes("Adapt in Studio"), "Row actions must not include Adapt");
   assert.ok(
-    resourceCardSource.includes('className="entry-card-actions"'),
-    "ResourceCard.tsx must have an entry-card-actions container in the header"
-  );
-  assert.ok(
-    resourceCardSource.includes("Adapt in Studio"),
-    "ResourceCard.tsx header button must display 'Adapt in Studio'"
+    resourceCardSource.indexOf("Adapt in Studio") > resourceCardSource.indexOf('className={`entry-details'),
+    "Adapt in Studio must sit inside the details block"
   );
   assert.ok(
     resourceCardSource.includes("onClick={handleAdapt}"),
-    "ResourceCard header adapt button must trigger handleAdapt"
+    "The Adapt button must trigger handleAdapt"
   );
 });
 

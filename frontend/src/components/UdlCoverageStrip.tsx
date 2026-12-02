@@ -1,21 +1,15 @@
-import { UDL_PRINCIPLES, UdlCoverage } from "../api/client";
-
-const LABEL: Record<string, string> = {
-  engagement: "Engagement",
-  representation: "Representation",
-  action_expression: "Action & Expression",
-};
+import { UDL_LABELS, UDL_PRINCIPLES, UdlCoverage } from "../api/client";
 
 const BLURB: Record<string, string> = {
-  engagement: "the why — hooks, choice, relevance",
-  representation: "the what — video, text, visuals, audio",
-  action_expression: "the how — build, write, perform, show",
+  engagement: "The why: hooks, choice, relevance",
+  representation: "The what: video, text, visuals, audio",
+  action_expression: "The how: build, write, perform, show",
 };
 
 /**
- * For the current theme search, shows how many matching resources support
- * each UDL principle. A thin or empty cell is a gap the teacher still needs
- * to fill. Clicking a cell filters results to that principle.
+ * A checklist for the current theme search: which UDL principles the matching
+ * resources support, and how many. A dash is a gap the teacher still needs to
+ * fill. Choosing a row filters results to that principle.
  */
 export default function UdlCoverageStrip({
   coverage,
@@ -26,42 +20,37 @@ export default function UdlCoverageStrip({
   active: string;
   onPick: (principle: string) => void;
 }) {
+  const types = Object.entries(coverage.by_type);
   return (
-    <div className="udl-coverage">
-      <div className="udl-coverage-caption">
-        UDL coverage for these {coverage.total} result{coverage.total === 1 ? "" : "s"}
-      </div>
-      <div className="udl-coverage-cells">
+    <section className="udl-coverage" aria-label="UDL coverage">
+      <h2 className="udl-coverage-title">UDL coverage</h2>
+      <ul className="udl-coverage-cells">
         {UDL_PRINCIPLES.map((p) => {
           const n = coverage[p];
-          const thin = n === 0 ? " empty" : n <= 2 ? " thin" : "";
           return (
-            <button
-              key={p}
-              className={`udl-coverage-cell udl-${p}${active === p ? " active" : ""}${thin}`}
-              onClick={() => onPick(active === p ? "" : p)}
-              title={
-                n === 0
-                  ? `No ${LABEL[p]} resources yet for this search — a gap to fill`
-                  : `${n} support ${LABEL[p]}`
-              }
-            >
-              <span className="udl-coverage-count">{n}</span>
-              <span className="udl-coverage-name">{LABEL[p]}</span>
-              <span className="udl-coverage-blurb">{BLURB[p]}</span>
-            </button>
+            <li key={p}>
+              <button
+                type="button"
+                className={`udl-coverage-cell${active === p ? " active" : ""}${n === 0 ? " empty" : ""}`}
+                aria-pressed={active === p}
+                onClick={() => onPick(active === p ? "" : p)}
+                title={BLURB[p]}
+              >
+                <span className="udl-mark" aria-hidden="true">
+                  {n > 0 ? "✓" : "–"}
+                </span>
+                <span className="udl-coverage-name">{UDL_LABELS[p]}</span>
+                <span className="udl-coverage-count">{n}</span>
+              </button>
+            </li>
           );
         })}
-      </div>
-      {Object.keys(coverage.by_type).length > 0 && (
-        <div className="udl-coverage-types">
-          {Object.entries(coverage.by_type).map(([type, n]) => (
-            <span key={type} className="tag-pill">
-              {type} · {n}
-            </span>
-          ))}
-        </div>
+      </ul>
+      {types.length > 0 && (
+        <p className="udl-coverage-types">
+          Formats: {types.map(([type, n]) => `${type} ${n}`).join(", ")}
+        </p>
       )}
-    </div>
+    </section>
   );
 }

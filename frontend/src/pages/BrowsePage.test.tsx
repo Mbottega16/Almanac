@@ -279,7 +279,7 @@ test("EmptyState conditionally renders bookmark message and Browse Library butto
     "EmptyState must conditionally branch on isSavedFilter"
   );
   assert.ok(
-    browsePageSource.includes("You haven't saved any resources yet. Click the star on any lesson card to keep it handy here."),
+    browsePageSource.includes("You haven't saved any resources yet. Select Save on any resource to keep it here."),
     "Must render exact friendly bookmark empty state message"
   );
   assert.ok(

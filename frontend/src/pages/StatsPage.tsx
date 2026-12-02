@@ -19,7 +19,7 @@ export default function StatsPage({ onSelectFilter, initialStats }: StatsPagePro
     }
   }, [initialStats]);
 
-  if (error) return <p style={{ color: "crimson" }}>Couldn't load stats.</p>;
+  if (error) return <p className="error-message">Couldn't load stats.</p>;
   if (!stats) return <p>Loading…</p>;
 
   const subjects = stats.by_subject.map((s) => s.name);
@@ -50,10 +50,9 @@ export default function StatsPage({ onSelectFilter, initialStats }: StatsPagePro
 
   return (
     <div className="stats-page">
-      <h2>Library map — {stats.total} resources</h2>
+      <h2>Library map: {stats.total.toLocaleString("en-US")} resources</h2>
       <p className="stats-sub">
-        The per-search UDL strip tells you if a theme is covered. This tells you where the
-        library itself is thin, so the next capture pass targets a real gap.
+        Where the library is thin. Select a number to see those resources.
       </p>
 
       <h3>Subject × UDL principle</h3>
@@ -77,7 +76,7 @@ export default function StatsPage({ onSelectFilter, initialStats }: StatsPagePro
                     <td
                       key={p}
                       className="stats-cell"
-                      style={{ background: `rgba(70,130,180,${(n / max) * 0.75})` }}
+                      style={{ background: `rgba(63,106,75,${(n / max) * 0.4})` }}
                       title={`${n} ${s} resources support ${UDL_LABELS[p as UdlPrinciple]}`}
                     >
                       <button
@@ -98,7 +97,7 @@ export default function StatsPage({ onSelectFilter, initialStats }: StatsPagePro
         </table>
       </div>
 
-      <h3>Thinnest cells — fill these first</h3>
+      <h3>Thinnest areas</h3>
       <ul className="stats-thin">
         {stats.thin_cells.map((c, i) => (
           <li key={i}>
@@ -136,7 +135,7 @@ export default function StatsPage({ onSelectFilter, initialStats }: StatsPagePro
                     <td
                       key={g}
                       className="stats-cell"
-                      style={{ background: `rgba(70,130,180,${(n / maxGrade) * 0.75})` }}
+                      style={{ background: `rgba(63,106,75,${(n / maxGrade) * 0.4})` }}
                       title={`${n} ${s} resources for ${g}`}
                     >
                       <button
@@ -157,7 +156,7 @@ export default function StatsPage({ onSelectFilter, initialStats }: StatsPagePro
         </table>
       </div>
 
-      <h3>Thinnest grade bands — fill these first</h3>
+      <h3>Thinnest grade bands</h3>
       <ul className="stats-thin stats-thin-grade">
         {thinGradeBands.map((c, i) => (
           <li key={i}>

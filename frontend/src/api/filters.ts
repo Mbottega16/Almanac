@@ -132,6 +132,46 @@ export function switchAudience(filters: Filters, audience: Audience): Filters {
   return { ...EMPTY_FILTERS, audience, q: filters.q, sort: filters.sort || "newest" };
 }
 
+export interface ActiveChip {
+  key: keyof Filters;
+  label: string;
+  clear: Partial<Filters>;
+}
+
+const DURATION_CHIP_LABELS: Record<string, string> = {
+  lt20: "Under 20 min",
+  period: "21–60 min",
+  long: "Over 1 hour",
+};
+
+/**
+ * The filters in force, as removable chips, so a visitor who arrived from a
+ * shared link or the guided questions can see and undo what narrows the list.
+ * Search text, sort and the Saved tab have their own visible controls.
+ */
+export function activeChips(
+  f: Filters,
+  labels: { scope: Record<string, string>; udl: Record<string, string> }
+): ActiveChip[] {
+  const chips: ActiveChip[] = [];
+  const add = (key: keyof Filters, label: string, clear: Partial<Filters> = { [key]: "" }) =>
+    chips.push({ key, label, clear });
+
+  if (f.subject) add("subject", f.subject);
+  if (f.grade_band) add("grade_band", `Grades ${f.grade_band}`);
+  if (f.age) add("age", `Age ${f.age}`);
+  if (f.cost) add("cost", f.cost[0].toUpperCase() + f.cost.slice(1));
+  if (f.scope) add("scope", labels.scope[f.scope] ?? f.scope);
+  if (f.credit_type) add("credit_type", "Offers credit");
+  if (f.duration) add("duration", DURATION_CHIP_LABELS[f.duration] ?? f.duration);
+  if (f.resource_type) add("resource_type", f.resource_type);
+  if (f.udl) add("udl", labels.udl[f.udl] ?? f.udl);
+  if (f.tag) add("tag", `Theme: ${f.tag}`);
+  if (f.standard) add("standard", f.standard);
+  if (f.classReady) add("classReady", "Class-ready only", { classReady: false });
+  return chips;
+}
+
 export interface FrameworkGroup {
   framework: string;
   items: StandardCount[];

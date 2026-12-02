@@ -269,13 +269,19 @@ export function randomResource(
 }
 
 export function markVisited(id: number): Promise<Resource> {
+  // The read-only build refuses every write, so don't send one.
+  if (readOnlyServer) return Promise.reject(new ApiError(403, "/visit"));
   return apiPost(`/api/resources/${id}/visit`);
 }
 
 // --- auth gate (dormant unless the backend has ADMIN_PASSWORD set) ---
 
-export function fetchAuthStatus(): Promise<{ gate_enabled: boolean; read_only?: boolean }> {
-  return apiGet("/api/auth-status");
+let readOnlyServer = false;
+
+export async function fetchAuthStatus(): Promise<{ gate_enabled: boolean; read_only?: boolean }> {
+  const status = await apiGet<{ gate_enabled: boolean; read_only?: boolean }>("/api/auth-status");
+  readOnlyServer = !!status.read_only;
+  return status;
 }
 
 export function login(password: string): Promise<{ ok?: boolean; detail?: string }> {

@@ -136,7 +136,7 @@ export default function DiscoverPage({
   return (
     <div className="discover">
       <header className="discover-head">
-        <span className="discover-brand">Almanac</span>
+        <span className="discover-brand">almanac<span className="brand-period">.</span></span>
         <button className="discover-skip" onClick={onSkip} aria-label="Skip discovery and go to browse">
           Skip to browse →
         </button>
@@ -145,10 +145,7 @@ export default function DiscoverPage({
       {/* 1 — say it in a sentence */}
       <section className="discover-sentence" aria-label="Search in plain language">
         <h1>What are you looking for?</h1>
-        <p className="discover-sub">
-          Describe it the way you'd say it — we'll translate it into filters
-          and show you what we understood.
-        </p>
+        <p className="discover-sub">Describe it in your own words.</p>
         <form className="discover-freetext" onSubmit={submitSentence}>
           <input
             type="text"
@@ -191,7 +188,7 @@ export default function DiscoverPage({
 
       {/* 2 — three doors */}
       <section aria-label="Answer three quick questions">
-        <h2 className="discover-section-title">…or answer three quick questions</h2>
+        <h2 className="discover-section-title">Or answer three questions</h2>
         <div className="discover-progress" role="progressbar" aria-valuenow={i + 1} aria-valuemin={1} aria-valuemax={DOORS.length} aria-label={`Question ${i + 1} of ${DOORS.length}`}>
           {DOORS.map((_, n) => (
             <span key={n} className={`discover-dot${n === i ? " on" : n < i ? " done" : ""}`} />
@@ -205,7 +202,7 @@ export default function DiscoverPage({
           >
             {DOORS.map((door, n) => (
               <section className="discover-panel" key={door.key} aria-hidden={n !== i}>
-                <h1>{door.question}</h1>
+                <h2>{door.question}</h2>
                 {door.sub && <p className="discover-sub">{door.sub}</p>}
                 <div className="discover-choices">
                   {door.choices.map((c) => {
@@ -269,7 +266,7 @@ export default function DiscoverPage({
 
       {/* 3 — ready-made paths */}
       <section className="discover-paths" aria-label="Ready-made starting points">
-        <h2 className="discover-section-title">…or start from a situation</h2>
+        <h2 className="discover-section-title">Or start from a situation</h2>
         <div className="path-grid">
           {CURATED_PATHS.map((p) => (
             <button

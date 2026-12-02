@@ -47,7 +47,7 @@ export function EmptyState({
     return (
       <div className="empty-state empty-state-saved" role="status">
         <p className="empty-state-message">
-          You haven't saved any resources yet. Click the star on any lesson card to keep it handy here.
+          You haven't saved any resources yet. Select Save on any resource to keep it here.
         </p>
         <div className="empty-state-actions">
           <button
@@ -93,28 +93,19 @@ export function EmptyState({
   );
 }
 
-type ViewMode = "grid" | "list" | "large";
-const VIEW_STORAGE_KEY = "almanac.viewMode";
 // Results arrive a page at a time as the user scrolls. The API used to hand
-// back a silent 50 and stop, so "385 results" rendered 50 cards.
+// back a silent 50 and stop, so "385 results" rendered 50 rows.
 const PAGE_SIZE = 60;
-
-function loadViewMode(): ViewMode {
-  try {
-    const stored = localStorage.getItem(VIEW_STORAGE_KEY);
-    if (stored === "grid" || stored === "list" || stored === "large") return stored;
-  } catch {
-    // ignore — falls through to default
-  }
-  return "grid";
-}
 
 export default function BrowsePage({
   initialFilters,
   onAdapt,
+  onFiltersChange,
 }: {
   initialFilters?: Filters;
   onAdapt?: (resource: Resource) => void;
+  /** Reports every filter change, so the app can keep the address bar in step. */
+  onFiltersChange?: (filters: Filters) => void;
 }) {
   const [filters, setFilters] = useState<Filters>(() => ({
     ...EMPTY_FILTERS,
@@ -132,7 +123,6 @@ export default function BrowsePage({
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [view, setView] = useState<ViewMode>(loadViewMode);
   // Duration-filter mode: when a client-side duration bucket constraint is set we
   // fetch candidate resources and filter/page them client-side.
   const [localPool, setLocalPool] = useState<Resource[] | null>(null);
@@ -153,21 +143,16 @@ export default function BrowsePage({
     setSavedIds(new Set(next.ids));
   }, []);
 
-  const changeView = (next: ViewMode) => {
-    setView(next);
-    try {
-      localStorage.setItem(VIEW_STORAGE_KEY, next);
-    } catch {
-      // ignore — per-viewer convenience only
-    }
-  };
-
   useEffect(() => {
     fetchSubjects().then(setSubjects).catch(() => {});
     fetchTags().then(setTags).catch(() => {});
     fetchStandards().then(setStandards).catch(() => {});
     fetchAudiences().then(setAudiences).catch(() => {});
   }, []);
+
+  useEffect(() => {
+    onFiltersChange?.(filters);
+  }, [filters, onFiltersChange]);
 
   useEffect(() => {
     if (filters.sort) {
@@ -356,33 +341,38 @@ export default function BrowsePage({
   }, []);
 
   const filteredResources = resources;
+  const exportPool = localPool ?? filteredResources;
+
+  const status = error
+    ? ""
+    : loading
+      ? "Loading…"
+      : total === 0
+        ? "No results"
+        : `${total.toLocaleString("en-US")} result${total === 1 ? "" : "s"}`;
+
+  const audienceTab = (audience: Filters["audience"], label: string) => {
+    const selected = filters.audience === audience;
+    const count = countFor(audience);
+    return (
+      <button
+        type="button"
+        role="tab"
+        aria-selected={selected}
+        className={selected ? "active" : ""}
+        onClick={() => changeAudience(audience)}
+      >
+        {label}
+        {count != null && <span className="filter-count">{count.toLocaleString("en-US")}</span>}
+      </button>
+    );
+  };
 
   return (
-    <div>
+    <main>
       <div className="audience-switch" role="tablist" aria-label="What are you looking for">
-        <button
-          role="tab"
-          aria-selected={lessonMode}
-          className={lessonMode ? "active" : ""}
-          onClick={() => changeAudience("students")}
-        >
-          <span className="audience-title">Lesson planning</span>
-          <span className="audience-sub">
-            Things to teach with{countFor("students") != null ? ` · ${countFor("students")}` : ""}
-          </span>
-        </button>
-        <button
-          role="tab"
-          aria-selected={!lessonMode}
-          className={!lessonMode ? "active" : ""}
-          onClick={() => changeAudience("educators")}
-        >
-          <span className="audience-title">Professional learning</span>
-          <span className="audience-sub">
-            Courses &amp; CEUs for you
-            {countFor("educators") != null ? ` · ${countFor("educators")}` : ""}
-          </span>
-        </button>
+        {audienceTab("students", "Lesson planning")}
+        {audienceTab("educators", "Professional learning")}
       </div>
 
       <FilterBar
@@ -392,103 +382,73 @@ export default function BrowsePage({
         tags={tags}
         standards={standards}
         savedCount={savedIds.size}
-      />
-      {error && <p style={{ color: "crimson" }}>{error}</p>}
-      {!error && (
-        <>
-          {coverage && (
-            <UdlCoverageStrip
-              coverage={coverage}
-              active={filters.udl}
-              onPick={(principle) => setFilters((f) => ({ ...f, udl: principle }))}
-            />
-          )}
-          {!loading && unmatched.length > 0 && total > 0 && (
-            <p className="search-note">
-              No matches for{" "}
-              {unmatched.map((t, i) => (
-                <span key={t}>
-                  {i > 0 && ", "}
-                  <strong>“{t}”</strong>
-                </span>
-              ))}
-              . Showing the closest matches for the rest of your search.
-            </p>
-          )}
-          <div className="results-row">
-            <p>
-              {loading
-                ? "Loading…"
-                : total === 0
-                  ? "No results"
-                  : `Showing ${filteredResources.length} of ${total} result${total === 1 ? "" : "s"}`}
-            </p>
-            <div className="results-actions">
-              <ExportDropdown
-                resources={localPool ?? filteredResources}
-                filters={filters}
-                disabled={loading || (localPool ?? filteredResources).length === 0}
+        status={status}
+        actions={
+          <ExportDropdown
+            resources={exportPool}
+            filters={filters}
+            disabled={loading || exportPool.length === 0}
+          />
+        }
+      >
+        {error && (
+          <p className="error-message" role="alert">
+            {error}
+          </p>
+        )}
+        {!error && (
+          <>
+            {coverage && coverage.total > 0 && (
+              <UdlCoverageStrip
+                coverage={coverage}
+                active={filters.udl}
+                onPick={(principle) => setFilters((f) => ({ ...f, udl: principle }))}
               />
-              <div className="view-toggle" role="group" aria-label="View">
-                <button
-                  className={view === "list" ? "active" : ""}
-                  onClick={() => changeView("list")}
-                  title="List view"
-                  aria-pressed={view === "list"}
-                >
-                  ☰
-                </button>
-                <button
-                  className={view === "grid" ? "active" : ""}
-                  onClick={() => changeView("grid")}
-                  title="Grid view"
-                  aria-pressed={view === "grid"}
-                >
-                  ▦
-                </button>
-                <button
-                  className={view === "large" ? "active" : ""}
-                  onClick={() => changeView("large")}
-                  title="Large panels"
-                  aria-pressed={view === "large"}
-                >
-                  ▢
+            )}
+            {!loading && unmatched.length > 0 && total > 0 && (
+              <p className="search-note">
+                No matches for{" "}
+                {unmatched.map((t, i) => (
+                  <span key={t}>
+                    {i > 0 && ", "}
+                    <strong>“{t}”</strong>
+                  </span>
+                ))}
+                . Showing the closest matches for the rest of your search.
+              </p>
+            )}
+            <div className="entries-grid">
+              {filteredResources.map((r) => (
+                <ResourceCard
+                  key={r.id}
+                  resource={r}
+                  onSelectTag={handleSelectTag}
+                  onSelectStandard={handleSelectStandard}
+                  isSaved={savedIds.has(r.id)}
+                  onToggleSave={handleToggleSave}
+                  onAdapt={onAdapt}
+                />
+              ))}
+            </div>
+            {hasMore && (
+              <div ref={sentinel} className="load-more">
+                <button type="button" onClick={loadMore} disabled={loadingMore}>
+                  {loadingMore ? "Loading…" : `Show more (${total - filteredResources.length} left)`}
                 </button>
               </div>
-            </div>
-          </div>
-          <div className={`entries-grid view-${view}`}>
-            {filteredResources.map((r) => (
-              <ResourceCard
-                key={r.id}
-                resource={r}
-                view={view}
-                onSelectTag={handleSelectTag}
-                onSelectStandard={handleSelectStandard}
-                isSaved={savedIds.has(r.id)}
-                onToggleSave={handleToggleSave}
-                onAdapt={onAdapt}
+            )}
+            {!loading && filteredResources.length === 0 && (
+              <EmptyState
+                onClearFilters={handleClearFilters}
+                onApplyPreset={handleApplyPreset}
+                isSavedFilter={!!filters.saved}
+                onBrowseLibrary={handleBrowseLibrary}
+                onToggleSaved={handleBrowseLibrary}
               />
-            ))}
-          </div>
-          {hasMore && (
-            <div ref={sentinel} className="load-more">
-              <button onClick={loadMore} disabled={loadingMore}>
-                {loadingMore ? "Loading…" : `Show more (${total - filteredResources.length} left)`}
-              </button>
-            </div>
-          )}
-          {!loading && filteredResources.length === 0 && (
-            <EmptyState
-              onClearFilters={handleClearFilters}
-              onApplyPreset={handleApplyPreset}
-              isSavedFilter={!!filters.saved}
-              onBrowseLibrary={handleBrowseLibrary}
-              onToggleSaved={handleBrowseLibrary}
-            />
-          )}
-        </>
-      )}
-    </div>
+            )}
+          </>
+        )}
+      </FilterBar>
+    </main>
   );
 }

@@ -1,10 +1,10 @@
-import { CSSProperties, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 
 import {
   Resource,
   SCOPE_LABELS,
-  Scope,
   UDL_LABELS,
+  UDL_PRINCIPLES,
   UdlPrinciple,
   creditLabel,
   isAlmanacOriginal,
@@ -16,30 +16,16 @@ import {
   onBookmarksChange,
   toggleSavedResourceId,
 } from "../bookmarks";
-import { tintFor } from "../palette";
+import {
+  gradesLine,
+  leadSentences,
+  planOpening,
+  previewChecklist,
+  previewKind,
+  udlChecklist,
+} from "../preview";
 
 export { isAlmanacOriginal };
-
-function faviconUrl(link: string): string | null {
-  if (isAlmanacOriginal(link)) return null;
-  try {
-    const { hostname } = new URL(link);
-    return `https://www.google.com/s2/favicons?sz=128&domain=${hostname}`;
-  } catch {
-    return null;
-  }
-}
-
-// Cards showed the full description everywhere, which turned a grid into a
-// wall of text. Lead with the first sentence — these descriptions are written
-// claim-first, so it carries the point — and keep the rest behind "Details".
-function firstSentence(text: string, max = 140): string {
-  const trimmed = text.trim();
-  const match = trimmed.match(/^.*?[.!?](?=\s|$)/);
-  const lead = match ? match[0] : trimmed;
-  if (lead.length <= max) return lead;
-  return `${lead.slice(0, max).replace(/\s+\S*$/, "")}…`;
-}
 
 const COST_LABEL: Record<string, string> = {
   free: "Free",
@@ -49,7 +35,6 @@ const COST_LABEL: Record<string, string> = {
 
 export interface ResourceCardProps {
   resource: Resource;
-  view?: "grid" | "list" | "large";
   onSelectTag?: (tag: string) => void;
   onSelectStandard?: (standard: string) => void;
   isSaved?: boolean;
@@ -57,9 +42,9 @@ export interface ResourceCardProps {
   onAdapt?: (resource: Resource) => void;
 }
 
+/** One search result as a row: preview box, text, UDL checklist and actions. */
 export default function ResourceCard({
   resource,
-  view = "grid",
   onSelectTag,
   onSelectStandard,
   isSaved: isSavedProp,
@@ -102,6 +87,7 @@ export default function ResourceCard({
   const isOriginal = isAlmanacOriginal(resource.link);
 
   const handleOpen = () => {
+    // The read-only public build refuses writes, so a failed mark is fine.
     markVisited(resource.id).catch(() => {});
     setVisited(true);
   };
@@ -116,62 +102,28 @@ export default function ResourceCard({
   const handleCardClick = (e: React.MouseEvent) => {
     if (!isOriginal) return;
     const target = e.target as HTMLElement;
-    if (
-      target.closest("button") ||
-      target.closest("a") ||
-      target.closest("input") ||
-      target.closest("select")
-    ) {
+    if (target.closest("button, a, input, select, .entry-plan, .entry-details")) {
       return;
     }
     handleToggleExpand(e);
   };
 
   // The full plan text comes back on the resource (`plan_text`); "Read the plan"
-  // opens it right on the card.
+  // opens it right in the row.
   const handleOpenPlan = () => {
     handleOpen();
     setPlanOpen((v) => !v);
   };
 
-  const favicon = faviconUrl(resource.link);
-  const tint = tintFor(resource.link);
-  const ageLabel =
-    resource.age_min != null && resource.age_max != null
-      ? `ages ${resource.age_min}–${resource.age_max}`
-      : null;
-  const durationLabel =
-    resource.duration_minutes != null ? `${resource.duration_minutes} min` : null;
-  const meta = [resource.subject, resource.resource_type].filter(Boolean).join(" · ");
-
-  // The glanceable facts a teacher scans for — time, who it's for, and what
-  // they'll need — up front on the card, not buried in Details. Only the
-  // facts a resource actually lists get a pill.
-  const gradesLabel =
-    resource.grade_band === "All"
-      ? "All grades"
-      : resource.grade_band
-        ? `Grades ${resource.grade_band}`
-        : null;
-  const whoLabel = [gradesLabel, ageLabel].filter(Boolean).join(" · ");
-  const facts: { icon: string; text: string; long?: boolean }[] = [];
-  if (durationLabel) facts.push({ icon: "⏱", text: durationLabel });
-  if (whoLabel) facts.push({ icon: "🎂", text: whoLabel });
-  if (resource.materials)
-    facts.push({
-      icon: "🧰",
-      text:
-        resource.materials.length > 72
-          ? `${resource.materials.slice(0, 72).replace(/\s+\S*$/, "")}…`
-          : resource.materials,
-      long: true,
-    });
-
-  // Only worth calling out when it's bigger than a single lesson.
-  const scopeLabel =
-    resource.scope && resource.scope !== "lesson"
-      ? SCOPE_LABELS[resource.scope as Scope] ?? resource.scope
-      : null;
+  const title = resource.title || resource.link;
+  const checklist = previewChecklist(resource);
+  const opening = isOriginal ? planOpening(resource.plan_text) : [];
+  const grades = gradesLine(resource);
+  const cost = `${COST_LABEL[resource.cost] ?? resource.cost}${
+    resource.price_note ? ` · ${resource.price_note}` : ""
+  }`;
+  const source = resource.publisher || (isOriginal ? null : resource.source_site);
+  const udl = udlChecklist(resource.udl_principles, UDL_PRINCIPLES);
 
   // Per-principle "why this applies", parsed from the newline/`;`-separated
   // udl_rationale string -> { principle: reason }.
@@ -184,276 +136,257 @@ export default function ResourceCard({
       const m = line.match(/^([a-z_ &]+?)\s*[:\-]\s*(.+)$/i);
       if (m) rationale[m[1].trim().toLowerCase().replace(/[ &]+/g, "_")] = m[2].trim();
     });
+  const reasons = resource.udl_principles.filter((p) => rationale[p]);
 
   const description = resource.description || "";
-  const summary = description ? firstSentence(description) : "";
+  const summary = description ? leadSentences(description) : "";
+  const tags = resource.tags || [];
   const hasMore =
     isOriginal ||
+    Boolean(onAdapt) ||
     description.length > summary.length ||
     resource.learning_outcomes.length > 0 ||
     !!resource.materials ||
     !!resource.credit_note ||
+    tags.length > 0 ||
+    reasons.length > 0 ||
     (resource.standard_codes && resource.standard_codes.length > 0);
 
-  const tintStyle = {
-    "--card-accent": tint.accent,
-    "--card-wash": tint.wash,
-  } as CSSProperties;
-
   return (
-    <div
-      className={`entry-card view-${view}${visited ? " visited" : ""}${isOriginal ? " is-original" : ""}`}
-      style={tintStyle}
+    <article
+      className={`entry-card${visited ? " visited" : ""}${isOriginal ? " is-original" : ""}`}
       onClick={isOriginal ? handleCardClick : undefined}
     >
-      <div className="entry-card-accent" aria-hidden="true" />
-      <div className="entry-card-head">
-        <div className="entry-card-logo">
-          {favicon ? (
-            <img src={favicon} alt="" loading="lazy" />
-          ) : (
-            <span className="entry-card-logo-fallback">
-              {(resource.title || resource.link)[0]?.toUpperCase()}
-            </span>
+      <div className="entry-preview">
+        <p className="preview-kind">{previewKind(resource, SCOPE_LABELS)}</p>
+        <dl className="preview-facts">
+          {resource.duration_minutes != null && (
+            <div>
+              <dt>Time</dt>
+              <dd>{resource.duration_minutes} min</dd>
+            </div>
           )}
-        </div>
+          {grades && (
+            <div>
+              <dt>For</dt>
+              <dd>{grades}</dd>
+            </div>
+          )}
+          <div>
+            <dt>Cost</dt>
+            <dd className="preview-cost">{cost}</dd>
+          </div>
+        </dl>
+        {opening.length > 0 ? (
+          <div className="preview-sheet" aria-label="Opening lines of the plan">
+            {opening.map((line, i) => (
+              <p key={i}>{line}</p>
+            ))}
+          </div>
+        ) : (
+          checklist && (
+            <>
+              <p className="preview-list-title">{checklist.title}</p>
+              <ul className="preview-checklist">
+                {checklist.items.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+              {checklist.more > 0 && <p className="preview-more">and {checklist.more} more</p>}
+            </>
+          )
+        )}
+      </div>
+
+      <div className="entry-main">
         <div className="entry-card-headings">
           <h3>
             {isOriginal ? (
-              <>
-                <button
-                  type="button"
-                  className="entry-title-btn"
-                  onClick={handleToggleExpand}
-                  aria-expanded={expanded}
-                >
-                  {resource.title || resource.link}
-                </button>
-                <span
-                  className="almanac-original-badge original-badge"
-                  title="Almanac Original resource"
-                >
-                  Almanac Original
-                </span>
-              </>
+              <button
+                type="button"
+                className="entry-title-btn"
+                onClick={handleToggleExpand}
+                aria-expanded={expanded}
+              >
+                {title}
+              </button>
             ) : (
               <a href={resource.link} target="_blank" rel="noreferrer" onClick={handleOpen}>
-                {resource.title || resource.link}
+                {title}
                 <span className="nav-arrow" aria-hidden="true"> ↗</span>
               </a>
             )}
           </h3>
           <span className="entry-card-url">{resource.link}</span>
-          <div className="meta">
-            {meta}
-            {resource.publisher
-              ? ` — ${resource.publisher}`
-              : resource.source_site
-                ? ` — ${resource.source_site}`
-                : ""}
-          </div>
-          <div className="badge-row">
-            <span className={`cost-badge cost-${resource.cost}`}>
-              {COST_LABEL[resource.cost] ?? resource.cost}
-              {resource.price_note ? ` · ${resource.price_note}` : ""}
-            </span>
+          <p className="meta">
+            <span>{resource.subject}</span>
+            {source && <span>{source}</span>}
             {resource.credit_type && (
-              <span
-                className="credit-badge"
-                title={resource.credit_note || "Credit granted on completion"}
-              >
+              <span className="credit-badge" title={resource.credit_note || "Credit granted on completion"}>
                 {creditLabel(resource.credit_type, resource.credit_hours)}
               </span>
             )}
-            {scopeLabel && resource.audience === "students" && (
-              <span className={`scope-badge scope-${resource.scope}`}>{scopeLabel}</span>
-            )}
-            {resource.granularity === "collection" && (
-              <span
-                className="scope-badge"
-                title="Links a browse / portal page, not one class-ready resource"
-              >
-                Browse page
+            {isOriginal && (
+              <span className="almanac-original-badge original-badge" title="Almanac Original resource">
+                Almanac Original
               </span>
             )}
-            {resource.link_status === "dead" && (
-              <span
-                className="link-warn-badge"
-                title="Our last check couldn't reach this page — it may have moved or been removed"
-              >
-                ⚠ link may be broken
-              </span>
-            )}
-            {visited && (
-              <span className="visited-badge" title="You've opened this before">
-                ✓ visited
-              </span>
-            )}
-          </div>
+            {visited && <span className="sr-only">Opened before</span>}
+          </p>
+          {resource.link_status === "dead" && (
+            <p className="link-warn-badge">
+              Link may be broken. Our last check could not reach this page.
+            </p>
+          )}
         </div>
+
+        <div className="entry-card-body">
+          {/* The full text starts with the summary, so show one or the other. */}
+          {summary && !(expanded && description !== summary) && (
+            <p className={`entry-summary${description !== summary ? " has-full-desc" : ""}`}>{summary}</p>
+          )}
+          {hasMore && (
+            <div id={`details-${resource.id}`} className={`entry-details${expanded ? " is-expanded" : ""}`}>
+              {description && description !== summary && (
+                <p className="entry-description-full">{description}</p>
+              )}
+              {resource.learning_outcomes.length > 0 && (
+                <ul className="outcomes">
+                  {resource.learning_outcomes.map((o, i) => (
+                    <li key={i}>{o}</li>
+                  ))}
+                </ul>
+              )}
+              {resource.materials && (
+                <p className="materials">
+                  <strong>Materials:</strong> {resource.materials}
+                </p>
+              )}
+              {resource.credit_note && (
+                <p className="materials">
+                  <strong>Credit:</strong> {resource.credit_note}
+                </p>
+              )}
+              {reasons.map((p) => (
+                <p className="materials" key={p}>
+                  <strong>Why {UDL_LABELS[p as UdlPrinciple] ?? p}:</strong> {rationale[p]}
+                </p>
+              ))}
+              {resource.standard_codes && resource.standard_codes.length > 0 && (
+                <p className="materials standards">
+                  <strong>Standards:</strong>{" "}
+                  {resource.standard_codes.map((code) => (
+                    <button
+                      key={code}
+                      type="button"
+                      className="standard-pill"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onSelectStandard?.(code);
+                      }}
+                      title={`Filter by standard: ${code}`}
+                    >
+                      {code}
+                    </button>
+                  ))}
+                </p>
+              )}
+              {tags.length > 0 && (
+                <p className="materials tag-row">
+                  <strong>Themes:</strong>{" "}
+                  {tags.map((t) => (
+                    <button
+                      key={t}
+                      type="button"
+                      className="tag-pill"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onSelectTag?.(t);
+                      }}
+                      title={`Filter by theme: ${t}`}
+                    >
+                      {t}
+                    </button>
+                  ))}
+                </p>
+              )}
+              {onAdapt && (
+                <div className="entry-detail-actions">
+                  <button type="button" className="adapt-btn-detail" onClick={handleAdapt}>
+                    Adapt in Studio
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+          {isOriginal && planOpen && resource.plan_text && (
+            <div className="entry-plan">
+              {resource.plan_text
+                .split(/\n{2,}/)
+                .map((para) => para.trim())
+                .filter(Boolean)
+                .map((para, i) => (
+                  <p key={i}>{para}</p>
+                ))}
+            </div>
+          )}
+          {hasMore && (
+            <button
+              type="button"
+              className="entry-more"
+              onClick={() => setExpanded((v) => !v)}
+              aria-expanded={expanded}
+              aria-controls={`details-${resource.id}`}
+            >
+              {expanded ? "Hide details" : "Details"}
+            </button>
+          )}
+        </div>
+      </div>
+
+      <div className="entry-aside">
+        {udl ? (
+          <ul className="udl-list" aria-label="UDL principles">
+            {udl.map(({ principle, supported }) => (
+              <li key={principle} className={supported ? "is-supported" : "is-missing"}>
+                <span className="udl-mark" aria-hidden="true">
+                  {supported ? "✓" : "–"}
+                </span>
+                {UDL_LABELS[principle]}
+                <span className="sr-only">{supported ? ": yes" : ": not tagged"}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="udl-untagged">UDL not tagged yet</p>
+        )}
         <div className="entry-card-actions">
-          <button
-            type="button"
-            className="adapt-btn"
-            onClick={handleAdapt}
-            aria-label="Adapt in Studio"
-            title="Adapt this lesson in Lesson Studio"
-          >
-            Adapt in Studio
-          </button>
+          {!isOriginal ? (
+            <a
+              className="entry-open"
+              href={resource.link}
+              target="_blank"
+              rel="noreferrer"
+              onClick={handleOpen}
+              aria-label={`Open resource: ${title}`}
+            >
+              Open resource
+            </a>
+          ) : resource.plan_text ? (
+            <button type="button" className="entry-open" onClick={handleOpenPlan} aria-expanded={planOpen}>
+              {planOpen ? "Close the plan" : "Read the plan"}
+            </button>
+          ) : null}
           <button
             type="button"
             className={`bookmark-btn${saved ? " saved" : ""}`}
             onClick={handleToggleBookmark}
-            aria-label={saved ? "Remove bookmark" : "Bookmark resource"}
             aria-pressed={saved}
-            title={saved ? "Remove bookmark" : "Bookmark resource"}
           >
-            {saved ? "★" : "☆"}
+            {saved ? "Saved" : "Save"}
           </button>
         </div>
       </div>
-
-      <div className="entry-card-body">
-        {facts.length > 0 && (
-          <div className="fact-row" aria-label="Lesson facts">
-            {facts.map((f, i) => (
-              <span key={i} className={`fact${f.long ? " fact-long" : ""}`} title={f.long ? resource.materials ?? undefined : undefined}>
-                <span aria-hidden="true">{f.icon}</span> {f.text}
-              </span>
-            ))}
-          </div>
-        )}
-        {summary && (
-          <p className={`entry-summary${description && description !== summary ? " has-full-desc" : ""}`}>
-            {summary}
-          </p>
-        )}
-        {hasMore && (
-          <div className={`entry-details${expanded ? " is-expanded" : ""}`}>
-            {description && description !== summary && (
-              <p className="entry-description-full">{description}</p>
-            )}
-            {resource.learning_outcomes.length > 0 && (
-              <ul className="outcomes">
-                {resource.learning_outcomes.map((o, i) => (
-                  <li key={i}>{o}</li>
-                ))}
-              </ul>
-            )}
-            {resource.materials && (
-              <p className="materials">
-                <strong>Materials:</strong> {resource.materials}
-              </p>
-            )}
-            {resource.credit_note && (
-              <p className="materials">
-                <strong>Credit:</strong> {resource.credit_note}
-              </p>
-            )}
-            {resource.standard_codes && resource.standard_codes.length > 0 && (
-              <p className="materials standards">
-                <strong>Standards:</strong>{" "}
-                {resource.standard_codes.map((code) => (
-                  <button
-                    key={code}
-                    type="button"
-                    className="standard-pill badge-pill"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onSelectStandard?.(code);
-                    }}
-                    title={`Filter by standard: ${code}`}
-                  >
-                    {code}
-                  </button>
-                ))}
-              </p>
-            )}
-            <div className="entry-detail-actions">
-              <button
-                type="button"
-                className="adapt-btn-detail"
-                onClick={handleAdapt}
-                aria-label="Adapt in Studio"
-                title="Adapt this lesson in Lesson Studio"
-              >
-                Adapt in Studio
-              </button>
-              <button
-                type="button"
-                className={`bookmark-toggle-detail${saved ? " saved" : ""}`}
-                onClick={handleToggleBookmark}
-                aria-pressed={saved}
-                aria-label={saved ? "Remove bookmark" : "Bookmark resource"}
-              >
-                <span aria-hidden="true">{saved ? "★" : "☆"}</span> {saved ? "Saved in bookmarks" : "Save to bookmarks"}
-              </button>
-            </div>
-          </div>
-        )}
-        {hasMore && (
-          <button
-            className="entry-more"
-            onClick={() => setExpanded((v) => !v)}
-            aria-expanded={expanded}
-          >
-            {expanded ? "Less" : "Details"}
-          </button>
-        )}
-        {isOriginal && resource.plan_text && (
-          <button
-            className="entry-more"
-            onClick={handleOpenPlan}
-            aria-expanded={planOpen}
-          >
-            {planOpen ? "Close the plan" : "Read the plan"}
-          </button>
-        )}
-        {isOriginal && planOpen && resource.plan_text && (
-          <div className="entry-plan">
-            {resource.plan_text
-              .split(/\n{2,}/)
-              .map((para) => para.trim())
-              .filter(Boolean)
-              .map((para, i) => (
-                <p key={i}>{para}</p>
-              ))}
-          </div>
-        )}
-        <div className="udl-row">
-          {resource.udl_principles.map((p) => (
-            <span
-              key={p}
-              className={`udl-pill udl-${p}${rationale[p] ? " has-why" : ""}`}
-              title={
-                rationale[p]
-                  ? `Why ${UDL_LABELS[p as UdlPrinciple] ?? p}: ${rationale[p]}`
-                  : undefined
-              }
-            >
-              {UDL_LABELS[p as UdlPrinciple] ?? p}
-              {rationale[p] ? " ⓘ" : ""}
-            </span>
-          ))}
-        </div>
-        <div className="tag-row">
-          {(resource.tags || []).map((t) => (
-            <button
-              key={t}
-              type="button"
-              className="tag-pill badge-pill"
-              onClick={(e) => {
-                e.stopPropagation();
-                onSelectTag?.(t);
-              }}
-              title={`Filter by theme: ${t}`}
-            >
-              {t}
-            </button>
-          ))}
-        </div>
-      </div>
-    </div>
+    </article>
   );
 }
