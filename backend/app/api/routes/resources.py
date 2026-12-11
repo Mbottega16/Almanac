@@ -19,6 +19,9 @@ from app.services.search import (
 
 router = APIRouter()
 
+# Far above the library's planned size; keeps a hostile offset from overflowing SQLite.
+MAX_OFFSET = 1_000_000
+
 
 def _to_out(resource: Resource) -> ResourceOut:
     return ResourceOut(
@@ -87,7 +90,7 @@ def search_resources(
     credit_type: str | None = None,
     sort: str = "newest",
     limit: int = Query(60, ge=1, le=200),
-    offset: int = Query(0, ge=0),
+    offset: int = Query(0, ge=0, le=MAX_OFFSET),
     db: Session = Depends(get_db),
 ):
     """Search and filter teaching resources with pagination and full-text ranking.

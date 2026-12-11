@@ -11,6 +11,9 @@ from app.models.udl import UDL_PRINCIPLES, UdlPrinciple
 from app.services import search
 from app.services.links import canonical_link
 
+# Largest integer SQLite can store; anything bigger raises OverflowError if bound.
+_SQLITE_MAX_INT = 2**63 - 1
+
 # Pull recognisable standard codes out of the free-text `standards` field so
 # they can become real filterable rows. Deliberately conservative — a code
 # it doesn't recognise stays in the text column and just isn't filterable.
@@ -182,9 +185,13 @@ def _base_query(
                 part = part.strip()
                 if part:
                     try:
-                        parsed_ids.append(int(part))
+                        value = int(part)
                     except ValueError:
-                        pass
+                        continue
+                    # An id past SQLite's integer range matches no row; passing it
+                    # to the query raises OverflowError (a 500) instead.
+                    if -_SQLITE_MAX_INT <= value <= _SQLITE_MAX_INT:
+                        parsed_ids.append(value)
             if parsed_ids or ids.strip():
                 stmt = stmt.where(Resource.id.in_(parsed_ids))
         else:
