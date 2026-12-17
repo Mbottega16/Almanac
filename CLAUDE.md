@@ -61,6 +61,10 @@ Read it when a task touches past work. **Business side:** the owner's my-brain v
 - **Credit claims are recorded as the page states them**, with the qualifier in
   `credit_note` (who grants it, what it costs, that a district decides renewal). Overstating
   one could cost a teacher a license renewal.
+- **Standards tagging stays shallow (owner, 2026-12-17).** Tag by grade level and primary skill
+  category: in Almanac that is `grade_band` and `subject` on every resource. Do not add
+  state-by-state standards tagging (TEKS and the like) or deeper standards work. The parsed
+  CCSS/NGSS/C3 `standards` codes stay as they are and remain optional.
 - **No SEL/mental-health content framed as treatment (owner, 2026-09-18)** — "this isn't a
   social worker's resource, it's an educator's resource." Early-childhood classroom SEL
   (feelings vocabulary, calm-down corners) is fine.
