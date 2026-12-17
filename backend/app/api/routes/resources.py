@@ -1,4 +1,6 @@
-from fastapi import APIRouter, Depends, HTTPException, Query
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, HTTPException, Path, Query
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_db
@@ -21,6 +23,13 @@ router = APIRouter()
 
 # Far above the library's planned size; keeps a hostile offset from overflowing SQLite.
 MAX_OFFSET = 1_000_000
+
+# SQLite integers are 64-bit. A bigger id or number raises OverflowError in the driver,
+# which used to come back as a 500. Out of range now answers 422.
+INT64_MIN = -(2**63)
+INT64_MAX = 2**63 - 1
+ResourceId = Annotated[int, Path(ge=INT64_MIN, le=INT64_MAX)]
+SqlInt = Annotated[int | None, Query(ge=INT64_MIN, le=INT64_MAX)]
 
 
 def _to_out(resource: Resource) -> ResourceOut:
@@ -83,9 +92,9 @@ def search_resources(
     udl: str | None = None,
     tag: str | None = None,
     standard: str | None = None,
-    age: int | None = None,
-    duration_min: int | None = None,
-    duration_max: int | None = None,
+    age: SqlInt = None,
+    duration_min: SqlInt = None,
+    duration_max: SqlInt = None,
     audience: str | None = None,
     credit_type: str | None = None,
     sort: str = "newest",
@@ -198,7 +207,7 @@ def random_resource(
 
 
 @router.get("/resources/{resource_id}", response_model=ResourceOut)
-def get_resource(resource_id: int, db: Session = Depends(get_db)):
+def get_resource(resource_id: ResourceId, db: Session = Depends(get_db)):
     """Retrieve a single teaching resource by its unique identifier.
 
     Fetches complete resource details, including associated tags, aligned UDL
@@ -217,7 +226,7 @@ def get_resource(resource_id: int, db: Session = Depends(get_db)):
 
 
 @router.put("/resources/{resource_id}", response_model=ResourceOut)
-def update_resource(resource_id: int, data: ResourceUpdate, db: Session = Depends(get_db)):
+def update_resource(resource_id: ResourceId, data: ResourceUpdate, db: Session = Depends(get_db)):
     """Update metadata and relationships for an existing teaching resource.
 
     Applies partial or full updates to a resource record's fields, refreshes tag
@@ -240,7 +249,7 @@ def update_resource(resource_id: int, data: ResourceUpdate, db: Session = Depend
 
 
 @router.delete("/resources/{resource_id}", status_code=204)
-def delete_resource(resource_id: int, db: Session = Depends(get_db)):
+def delete_resource(resource_id: ResourceId, db: Session = Depends(get_db)):
     """Delete a teaching resource from the catalog by ID.
 
     Permanently removes the resource record, cleans up tag and standard code
@@ -259,7 +268,7 @@ def delete_resource(resource_id: int, db: Session = Depends(get_db)):
 
 
 @router.post("/resources/{resource_id}/visit", response_model=ResourceOut)
-def visit_resource(resource_id: int, db: Session = Depends(get_db)):
+def visit_resource(resource_id: ResourceId, db: Session = Depends(get_db)):
     """Record an outbound visit to an external teaching resource.
 
     Updates the `visited_at` timestamp when an educator clicks through to an external

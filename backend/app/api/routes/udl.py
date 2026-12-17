@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_db
+from app.api.routes.resources import SqlInt
 from app.schemas.resource import UdlCoverageOut
 from app.services import resource_service
 from app.services.search import sanitize_query
@@ -22,9 +23,9 @@ def udl_coverage(
     resource_type: str | None = None,
     granularity: str | None = None,
     standard: str | None = None,
-    age: int | None = None,
-    duration_min: int | None = None,
-    duration_max: int | None = None,
+    age: SqlInt = None,
+    duration_min: SqlInt = None,
+    duration_max: SqlInt = None,
     db: Session = Depends(get_db),
 ):
     """Calculate Universal Design for Learning (UDL) coverage for filtered resources.

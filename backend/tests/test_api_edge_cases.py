@@ -284,3 +284,96 @@ def test_odd_search_text_never_errors(client, text):
     resp = client.get("/api/resources", params={"q": text})
     assert resp.status_code == 200, repr(text[:30])
     assert isinstance(resp.json()["items"], list)
+
+
+# --- numbers too big for the database ----------------------------------------
+# SQLite integers stop at 2**63 - 1. A bigger id or number used to raise
+# OverflowError inside the driver and come back as a 500.
+
+INT64_MAX = 2**63 - 1
+INT64_MIN = -(2**63)
+TOO_BIG = [str(INT64_MAX + 1), str(INT64_MIN - 1), str(10**30), "-" + str(10**30)]
+ID_ROUTES = [
+    ("get", "/api/resources/{}"),
+    ("put", "/api/resources/{}"),
+    ("delete", "/api/resources/{}"),
+    ("post", "/api/resources/{}/visit"),
+]
+
+
+def _call(client, method, path, **kw):
+    if method == "put":
+        kw["json"] = {"title": "Changed"}
+    return getattr(client, method)(path, **kw)
+
+
+@pytest.mark.parametrize("method, path", ID_ROUTES)
+@pytest.mark.parametrize("rid", TOO_BIG)
+def test_resource_id_too_big_for_the_database_is_refused_not_a_crash(client, method, path, rid):
+    _add(client, 1)
+    assert _call(client, method, path.format(rid)).status_code == 422
+    assert client.get("/api/resources").json()["total"] == 1
+
+
+@pytest.mark.parametrize("method, path", ID_ROUTES)
+@pytest.mark.parametrize("rid", [str(INT64_MAX), str(INT64_MIN), "0", "-1"])
+def test_resource_id_at_the_database_limits_is_a_plain_not_found(client, method, path, rid):
+    _add(client, 1)
+    assert _call(client, method, path.format(rid)).status_code == 404
+
+
+@pytest.mark.parametrize("path", ["/api/resources", "/api/udl-coverage"])
+@pytest.mark.parametrize("name", ["age", "duration_min", "duration_max"])
+@pytest.mark.parametrize("value", TOO_BIG)
+def test_number_filter_too_big_for_the_database_is_refused_not_a_crash(client, path, name, value):
+    assert client.get(path, params={name: value}).status_code == 422
+
+
+@pytest.mark.parametrize("path", ["/api/resources", "/api/udl-coverage"])
+@pytest.mark.parametrize("name", ["age", "duration_min", "duration_max"])
+@pytest.mark.parametrize("value", [str(INT64_MAX), str(INT64_MIN), "0", "-1"])
+def test_number_filter_at_the_database_limits_still_answers(client, path, name, value):
+    _add(client, 2)
+    assert client.get(path, params={name: value}).status_code == 200
+
+
+# --- the other routes that take the same filters -------------------------------
+
+COVERAGE_FILTERS = [
+    "subject", "grade_band", "tag", "audience", "cost", "scope",
+    "resource_type", "granularity", "standard",
+]
+
+
+@pytest.mark.parametrize("name", COVERAGE_FILTERS)
+def test_attack_text_in_a_coverage_filter_matches_nothing_and_harms_nothing(client, name):
+    _add(client, 2)
+    for attack in FILTER_ATTACKS:
+        resp = client.get("/api/udl-coverage", params={name: attack})
+        assert resp.status_code == 200, (name, attack)
+        assert resp.json()["total"] == 0, (name, attack)
+    assert client.get("/api/resources").json()["total"] == 2
+
+
+@pytest.mark.parametrize(
+    "text", [ATTACK, "a" * 10_000, "(" * 500, '"', "*", "NEAR(", "-", "🍎 مرحبا 数学", "<script>alert(1)</script>"]
+)
+def test_odd_search_text_never_errors_on_coverage(client, text):
+    _add(client, 1)
+    resp = client.get("/api/udl-coverage", params={"q": text})
+    assert resp.status_code == 200, repr(text[:30])
+    assert resp.json()["total"] >= 0
+
+
+def test_coverage_ids_filter_ignores_bad_entries_and_huge_ids(client):
+    keep, *_ = _add(client, 2)
+    assert client.get("/api/udl-coverage", params={"ids": f"{keep},abc,{'9' * 40}"}).json()["total"] == 1
+    assert client.get("/api/udl-coverage", params={"ids": f"{keep};DROP TABLE resources"}).json()["total"] == 0
+
+
+@pytest.mark.parametrize("name", ["subject", "tag", "cost", "audience"])
+def test_attack_text_in_a_random_filter_finds_nothing_and_harms_nothing(client, name):
+    _add(client, 2)
+    for attack in FILTER_ATTACKS:
+        assert client.get("/api/resources/random", params={name: attack}).status_code == 404, (name, attack)
+    assert client.get("/api/resources").json()["total"] == 2
