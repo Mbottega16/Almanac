@@ -25,6 +25,14 @@ This repo is public, so private planning notes stay in the owner's vault, not he
 
 ---
 
+## 2026-12-17 — UDL score gate, search cache eviction, crash fixes for huge ids and numbers (local commits, not pushed)
+
+*Mac · Claude · commits `ba7db37`, `ed2537e`, `cb1feba`, `2753859`*
+- **Changed:** `backend/scripts/udl_score.py` now separates untagged lessons and units (left untagged on purpose, 2026-11-06) from other untagged rows, fails on a missing grade band or subject, and has `--strict`. The search cache drops its oldest entries when sessionStorage is full instead of silently stopping. Resource ids and `age` / `duration_min` / `duration_max` past SQLite's 64-bit range now answer 422 instead of a 500 on `/api/resources`, `/api/resources/{id}` (get, put, delete, visit) and `/api/udl-coverage`.
+- **Why:** the owner's task list (UDL scoring, search cache, API tests). All three already existed from earlier crew runs; this session fixed the gaps a probe found. The owner also chose shallow standards tagging: grade band and subject only (recorded under Settled decisions).
+- **Verified:** backend pytest 545 passed (438 at the start); frontend `npm test` 238 passed, `npm run build` passed. The new tests were run against the old code first and failed (6 of 7 score tests, 3 of 4 cache tests, 40 API cases). `udl_score.py` on the live seed: PASS, 651 untagged lessons and units by decision, 14 untagged courses listed; `--strict` fails on those 14. Not checked in a browser.
+- **Left open:** not pushed. The `backend/` change redeploys Render on push. The 14 untagged course rows need a tag or a decision.
+
 ## 2026-11-30 — public read-only build (local commit, not pushed)
 
 *VM · Muse (Rin) · takeover Job 1*
@@ -34,6 +42,41 @@ This repo is public, so private planning notes stay in the owner's vault, not he
 - **Left open:** Not pushed (a `backend/` push redeploys the live site). Creating the Render service from `render.public.yaml` waits on the owner's second yes.
 
 ---
+
+## 2026-11-06 — state recorded in the previous handoff
+
+*PC · Claude*
+
+- **Last Worked On (2026-11-06, PC):**
+  - The owner dropped the lesson and unit UDL default. PR #15 clears it from 280 rows and
+    puts back the seed's 2-space indent. The vault engine no longer writes the default.
+  - PR #16: the weekly link check skips Almanac Originals. PR #13 had marked all 232 of them
+    `unreachable`, because no web request can open an `almanac-original://` link.
+  - PR #17, stacked on #15: +775 entries. ReadWorks 299, TeachEngineering 315 (lessons,
+    activities, units), Math Is Fun 135, portal batch 002 (NASA and National Geographic, 10),
+    and a hand-picked gap batch of 17 graded Math and Social Studies rows. One dead
+    TeachEngineering row (moved link) goes in the same PR.
+  - Local `master` held one unpushed crew commit (accessibility toggles, `ecef7cf`). It now
+    sits on branch `crew/a11y-toggles-unpushed`, and `master` matches GitHub.
+- **Current State (2026-11-06, night):**
+  - On the owner's word, #15 (merge commit `253ff3c`), #17 (squash `8eeb37a`), #16 (squash
+    `3714d47`) and #18 (squash `dd68110`) are merged, and #13 is closed. Render shows `dd68110`
+    live; the site answers.
+  - The library has 2,198 rows (2,196 stored: the 2 known LOC link pairs), with the discovery
+    overhaul (#9), the PreK Originals (#12) and 18 kindergarten Originals (#18, Social Studies).
+    Lessons and units carry no default UDL tags. No PR is open.
+  - Tests: 61 pass on `master`.
+- **Next Up:**
+  1. Next Monday's link check (2026-11-09) runs on the new seed. #13's real findings were 2
+     dead Twinkl links, 5 unreachable links and 1 recovered link.
+  2. Portal backlog: 126 to do, 6 assigned and blocked (`portal next --n 8`).
+  3. LOC: 111 pages parked. HTML pages get a Cloudflare challenge; the `?fo=json` form
+     answered 11 of 14 requests. Retry about 20 a day (`requeue` now keeps their titles).
+  4. Thinnest graded cells after #17: Math 3-5 (22) and 9-12 (16); Social Studies K-2 (13),
+     3-5 (8) and 6-8 (12); Arts and PE/Health in every band.
+  5. 12 local `crew/*` branches on the PC wait for review. None is pushed.
+  6. Later: the teacher upload/pull phase (not started), a keep-alive ping, and a persistent
+     database before about 20,000 rows.
 
 ## 2026-10-29 to 2026-10-30 — PRs #9 to #12 merged (rebuilt from git on 2026-11-06)
 
