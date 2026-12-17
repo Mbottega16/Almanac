@@ -11,8 +11,11 @@ _REPO_ROOT = _BACKEND_DIR.parent
 sys.path.insert(0, str(_REPO_ROOT))
 sys.path.insert(0, str(_REPO_ROOT / "scripts"))
 
+import pytest
+
 from scripts.validate_udl_coverage import (
     UDL_PRINCIPLES,
+    find_database,
     format_flagged_section,
     format_summary_table,
     main,
@@ -159,14 +162,24 @@ def test_formatting_functions(tmp_path):
     assert "https://example.com/3" in flagged
 
 
+def _need_live_database():
+    """The seed database is a git-ignored build artifact: a clean checkout has none."""
+    try:
+        find_database()
+    except FileNotFoundError:
+        pytest.skip("no built seed database; run scripts/build_seed_db.py")
+
+
 def test_cli_live_database_passes():
     """Verify that running main() against the real database returns exit code 0."""
+    _need_live_database()
     code = main([])
     assert code == 0
 
 
 def test_cli_json_output(capsys):
     """Verify that --json emits valid JSON parseable structure."""
+    _need_live_database()
     code = main(["--json"])
     assert code == 0
     captured = capsys.readouterr()

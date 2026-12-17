@@ -387,4 +387,6 @@ def test_audit_live_seed_dataset():
     assert summary["total_duplicate_urls_canonical"] == 2
     # Known duplicate titles: separate resources that share a name (different links),
     # e.g. ReadWorks passages of the same title at different grades (harvest PR #21).
-    assert summary["total_duplicate_titles"] == 24
+    # Every harvest adds more (24 at 3,098 rows, 47 at 4,152), so the count is not pinned:
+    # it stays a small share of the library, and no two of them share a link (checked above).
+    assert summary["total_duplicate_titles"] <= 0.02 * len(records)
