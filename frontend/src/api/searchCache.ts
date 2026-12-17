@@ -1,7 +1,8 @@
 // sessionStorage cache for search responses. Repeat searches are answered
 // without the network, which matters on Render's free tier, where a cold start
 // can take about 40 seconds. Entries expire after 10 minutes, so a reload does
-// not keep old results for the rest of the tab's life.
+// not keep old results for the rest of the tab's life. When the store is full,
+// the oldest entries are dropped to make room for the new one.
 //
 // No Vite-only imports here, so `node --test` can run the cache logic directly.
 
@@ -137,8 +138,50 @@ function readFresh<T>(key: string, opts: SearchCacheOptions): T | undefined {
 function writeEntry<T>(key: string, data: T, opts: SearchCacheOptions): void {
   try {
     const storage = opts.storage ?? sessionStorage;
-    storage.setItem(key, JSON.stringify({ at: (opts.now ?? Date.now)(), data }));
+    const now = opts.now ?? Date.now;
+    const value = JSON.stringify({ at: now(), data });
+    try {
+      storage.setItem(key, value);
+      return;
+    } catch {
+      // Full or blocked. If full, make room below; if blocked, there is nothing to remove.
+    }
+    // A page of results is about 90 KB, so about 55 different searches fill the store.
+    // Drop the oldest entries (expired ones are always the oldest) until the write fits.
+    for (const victim of oldestFirst(storage)) {
+      try {
+        storage.removeItem?.(victim);
+        storage.setItem(key, value);
+        return;
+      } catch {
+        // Still full: remove the next one.
+      }
+    }
   } catch {
-    // Quota full or storage blocked: the search still works without the cache.
+    // Storage blocked: the search still works without the cache.
   }
+}
+
+/** Search cache keys in `storage`, oldest first. Unreadable entries count as oldest. */
+function oldestFirst(storage: CacheStorage): string[] {
+  const found: { key: string; at: number }[] = [];
+  try {
+    const count = storage.length;
+    if (typeof count !== "number" || typeof storage.key !== "function") return [];
+    for (let i = 0; i < count; i++) {
+      const k = storage.key(i);
+      if (typeof k !== "string" || !k.startsWith(SEARCH_CACHE_PREFIX)) continue;
+      let at = -Infinity;
+      try {
+        const parsed = JSON.parse(storage.getItem(k) ?? "") as { at?: unknown };
+        if (typeof parsed.at === "number") at = parsed.at;
+      } catch {
+        // Corrupt entry: leave it as the oldest.
+      }
+      found.push({ key: k, at });
+    }
+  } catch {
+    return [];
+  }
+  return found.sort((a, b) => a.at - b.at).map((e) => e.key);
 }
