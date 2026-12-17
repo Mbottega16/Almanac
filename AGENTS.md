@@ -12,7 +12,7 @@ Read it when a task touches past work. **Business side:** the owner's my-brain v
 `projects/almanac/context.md`. **Repo:** `Mbottega16/Almanac` (**public**; the old
 `EduSystems-Code` URL redirects) — PC `~/OneDrive/Desktop/Almanac`, Mac `projects/almanac/app`.
 
-**Warning:** Render uses `rootDir: backend`. A push that changes files under `backend/` redeploys the live site. Other pushes do not. Ask the owner before you push a `backend/` change.
+**Warning:** Render uses `rootDir: backend`. A push that changes files under `backend/` redeploys the live site. Other pushes do not. Pushing committed work is pre-approved, `backend/` included (owner, 2026-12-16; vault `docs/rules.md` rule 3).
 
 ## What this is
 
