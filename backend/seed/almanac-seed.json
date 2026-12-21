@@ -2927,7 +2927,7 @@
       "representation",
       "engagement"
     ],
-    "link_status": "ok",
+    "link_status": "unreachable",
     "granularity": "specific"
   },
   {
@@ -12474,7 +12474,7 @@
     ],
     "udl_rationale": "engagement: food and sculpting make an abstract sky pattern immediately appealing; representation: the frosting gives a concrete visual of an otherwise distant phenomenon; action_expression: students show understanding by shaping and ordering models rather than writing definitions",
     "evidence": "Use the popsicle stick or scraper to create the phases of the moon out of the frosting.",
-    "link_status": "ok"
+    "link_status": "unreachable"
   },
   {
     "link": "https://www.jpl.nasa.gov/edu/resources/lesson-plan/moon-phases/",
