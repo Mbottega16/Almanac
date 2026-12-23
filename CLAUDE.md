@@ -180,16 +180,17 @@ limits and pointer-only records still apply.
 
 *Overwrite this at the end of every session; move the previous handoff into `HISTORY.md` first.*
 
-- **Last Worked On (2026-12-17, Mac):**
-  - Recorded the owner's call: tag by grade band and subject only (Settled decisions).
-  - `udl_score.py` reports lessons and units left untagged on purpose apart from rows that need a tag, checks grade band and subject, and takes `--strict`.
-  - Search cache frees space when sessionStorage is full.
-  - Ids and number filters past SQLite's 64-bit range answer 422 (was a 500).
+- **Last Worked On (2026-12-23):**
+  - Harvest PR #28 merged into `master` (merge commit `5c10158`): "Harvest: +1354 (latest batch 2026-12-21)".
+  - Dec 23 cleanup commit `9ab5610` (waste removal), then `74f3eda` restored `CLAUDE.md` so the house rules load.
+  - Loop round 2026-12-23 refreshed this handoff only. The previous (2026-12-17) handoff is already recorded as the 2026-12-17 entry in `HISTORY.md`, so it was not duplicated there.
 - **Current State:**
-  - Local commits on `master` after `310a14a`, **not pushed**. A push redeploys Render because `backend/` changed.
-  - Tests: backend 545 pass, frontend 238 pass, `npm run build` passes.
-  - Live seed: 3,098 rows, every row has a grade band and subject. 651 lessons and units carry no UDL tag by decision; 14 course rows have none and need a tag or a decision.
+  - `master` is pushed — the 2026-12-17 "local commits, not pushed" state and its "push when ready" item are resolved.
+  - Tests were not re-run in this connector-only loop round. Last verified 2026-12-17: backend 545 pass, frontend 238 pass, `npm run build` passes.
+  - Seed count was 3,098 rows at 2026-12-17, before the PR #28 harvest merge; a post-merge count was not verified in this round.
+  - 651 lessons and units carry no UDL tag by decision; 14 course rows have none and need a tag or a decision.
+  - Open issue #26 "Dead links": 2 Twinkl links reported dead (HTTP 404, failed 3x, last 2026-12-21). The seed JSON was too large to fetch through the connector this round, so whether those rows are still in the seed was not verified here.
 - **Next Up:**
   1. Owner: tag or accept the 14 untagged course rows (`.venv/bin/python scripts/udl_score.py` lists them), then use `--strict` to gate harvest PRs.
-  2. Push when ready (pre-approved, but this session was told not to).
+  2. Fix or remove the dead Twinkl links in issue #26 locally (see the issue), then push.
   3. The rest of the queue is in the vault's `projects/almanac/context.md` ("What happens next").
