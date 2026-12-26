@@ -23,8 +23,14 @@ at the top, then overwrite the handoff. One entry per session, 5–10 lines:
 
 This repo is public, so private planning notes stay in the owner's vault, not here.
 
----
+## 2026-12-23 — harvest PR #28 merged; loop handoff refresh
 
+*Loop · Rin · commits `9ab5610`, `74f3eda`, `fb72738`, `13fa04d`*
+- **Changed:** Harvest PR #28 merged into `master` (merge commit `5c10158`): "+1354 (latest batch 2026-12-21)". Dec 23 cleanup commit `9ab5610` (waste removal), then `74f3eda` restored `CLAUDE.md` so the house rules load. A loop round then refreshed the Session Handoff in `AGENTS.md`/`CLAUDE.md` only.
+- **Verified:** `master` is pushed — the 2026-12-17 "local commits, not pushed" state and its "push when ready" item are resolved. Tests were not re-run in that connector-only round (last verified 2026-12-17: backend 545 pass, frontend 238 pass, build passes).
+- **Left open:** Owner to tag or accept the 14 untagged course rows; fix or remove the 2 dead Twinkl links in issue #26.
+
+---
 ## 2026-12-17 — UDL score gate, search cache eviction, crash fixes for huge ids and numbers (local commits, not pushed)
 
 *Mac · Claude · commits `ba7db37`, `ed2537e`, `cb1feba`, `2753859`*

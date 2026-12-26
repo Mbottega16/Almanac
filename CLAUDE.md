@@ -180,17 +180,16 @@ limits and pointer-only records still apply.
 
 *Overwrite this at the end of every session; move the previous handoff into `HISTORY.md` first.*
 
-- **Last Worked On (2026-12-23):**
-  - Harvest PR #28 merged into `master` (merge commit `5c10158`): "Harvest: +1354 (latest batch 2026-12-21)".
-  - Dec 23 cleanup commit `9ab5610` (waste removal), then `74f3eda` restored `CLAUDE.md` so the house rules load.
-  - Loop round 2026-12-23 refreshed this handoff only. The previous (2026-12-17) handoff is already recorded as the 2026-12-17 entry in `HISTORY.md`, so it was not duplicated there.
+- **Last Worked On (2026-12-26):**
+  - Loop round (connector-only): re-read the paper trail. `master` HEAD is still `13fa04d` (2026-12-23 loop handoff refresh); no open PRs; the only open issue is #26 "Dead links".
+  - Verified the dead links against `backend/seed/link-status.json`: both Twinkl URLs from issue #26 are marked `dead` (HTTP 404, 2 consecutive fails, checked 2026-12-07 in that file); issue #26 reports them failed 3x, last 2026-12-21.
+  - The 2026-12-23 handoff was moved into `HISTORY.md` as the 2026-12-23 entry in this round.
 - **Current State:**
-  - `master` is pushed — the 2026-12-17 "local commits, not pushed" state and its "push when ready" item are resolved.
   - Tests were not re-run in this connector-only loop round. Last verified 2026-12-17: backend 545 pass, frontend 238 pass, `npm run build` passes.
-  - Seed count was 3,098 rows at 2026-12-17, before the PR #28 harvest merge; a post-merge count was not verified in this round.
-  - 651 lessons and units carry no UDL tag by decision; 14 course rows have none and need a tag or a decision.
-  - Open issue #26 "Dead links": 2 Twinkl links reported dead (HTTP 404, failed 3x, last 2026-12-21). The seed JSON was too large to fetch through the connector this round, so whether those rows are still in the seed was not verified here.
+  - Seed count was 3,098 rows at 2026-12-17, before the PR #28 harvest merge; a post-merge count was not verified (the seed JSON is now 6,525,532 bytes and the connector will not return its contents, only a download notice).
+  - 651 lessons and units carry no UDL tag by decision; 14 course rows have none and need a tag or a decision (owner).
+  - Removing the 2 dead Twinkl rows cannot be done through the connector: the seed JSON exceeds its size limit. It needs a local session (fix or remove the rows in `backend/seed/almanac-seed.json`, rebuild the seed DB, push).
 - **Next Up:**
   1. Owner: tag or accept the 14 untagged course rows (`.venv/bin/python scripts/udl_score.py` lists them), then use `--strict` to gate harvest PRs.
-  2. Fix or remove the dead Twinkl links in issue #26 locally (see the issue), then push.
+  2. Local session: fix or remove the dead Twinkl links listed in issue #26, then push. Connector-only rounds cannot edit the seed JSON (size limit, verified 2026-12-26).
   3. The rest of the queue is in the vault's `projects/almanac/context.md` ("What happens next").
